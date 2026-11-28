@@ -1,0 +1,44 @@
+/* Hero: preto com brilho dourado discreto */
+.hero {
+  position: relative; overflow: hidden; padding-block: 5rem 4.5rem; background-color: var(--noir);
+  background-image:
+    radial-gradient(ellipse 60% 70% at 85% 0%, rgba(212, 175, 55, .16), transparent 62%),
+    radial-gradient(ellipse 50% 60% at 0% 100%, rgba(212, 175, 55, .07), transparent 60%),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, .018) 0 1px, transparent 1px 14px);
+}
+.hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--gold-linha); }
+.hero-grid { display: grid; grid-template-columns: 1.25fr .95fr; gap: 3rem; align-items: center; position: relative; z-index: 1; }
+.hero .eyebrow { animation: entrar .9s .05s both; }
+.hero h1 { font-size: clamp(2.3rem, 6.4vw, 4.4rem); font-weight: 700; letter-spacing: .04em; line-height: 1.08; margin-block: 1.1rem 1.4rem; animation: entrar .9s .15s both; }
+.hero h1 em { font-style: normal; background: var(--gold-metal); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .06em; }
+.lead { font-size: 1.08rem; color: var(--muted); max-width: 52ch; animation: entrar .9s .3s both; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 2rem; animation: entrar .9s .45s both; }
+
+.hero-lateral { display: grid; gap: 1.6rem; min-width: 0; animation: entrar 1s .35s both; }
+.hero-logo { display: block; width: 100%; max-width: 420px; height: auto; margin-inline: auto; filter: drop-shadow(0 12px 38px rgba(212, 175, 55, .28)); animation: flutuar 7s ease-in-out infinite; }
+.hero-card { background: linear-gradient(160deg, #141418, #0b0b0d); border: 1px solid var(--line-forte); border-radius: 6px; padding: 1.5rem; display: grid; grid-template-columns: auto 1fr; gap: 1.4rem; min-width: 0; box-shadow: var(--sombra); }
+
+/* Poste de barbeiro dourado e preto, girando devagar */
+.pole { position: relative; width: 34px; min-height: 140px; border-radius: 6px; border: 1px solid #6e5414; background: repeating-linear-gradient(160deg, #0a0a0a 0 12px, #c9a13b 12px 24px, #f6e6a8 24px 28px, #c9a13b 28px 36px); background-size: 100% 96px; animation: girar 3.4s linear infinite; box-shadow: 0 0 22px -6px rgba(212, 175, 55, .6); }
+.pole::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, rgba(0, 0, 0, .55), rgba(255, 255, 255, .22) 30%, transparent 55%, rgba(0, 0, 0, .6)); }
+@keyframes girar { to { background-position: 0 96px; } }
+.status { display: inline-flex; align-items: center; gap: .55rem; font-weight: 700; font-size: .74rem; letter-spacing: .16em; text-transform: uppercase; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+.status[data-open="true"] .dot { background: var(--ok); box-shadow: 0 0 0 0 rgba(95, 207, 142, .6); animation: pulsar 2s ease-out infinite; }
+.status[data-open="true"] { color: var(--ok); }
+@keyframes pulsar { 0% { box-shadow: 0 0 0 0 rgba(95, 207, 142, .55); } 70%, 100% { box-shadow: 0 0 0 9px rgba(95, 207, 142, 0); } }
+.hero-card h2 { font-size: 1.7rem; margin-block: .6rem .5rem; letter-spacing: .08em; background: var(--gold-metal); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero-card p { color: var(--muted); font-size: .95rem; }
+/* Fio de separação entre o hero e as seções */
+.checker { height: 6px; background: repeating-linear-gradient(135deg, #0a0a0a 0 9px, #b8902a 9px 18px); opacity: .9; }
+@media (max-width: 820px) {
+  .hero { padding-block: 3.2rem 3rem; }
+  .hero-grid { grid-template-columns: 1fr; gap: 2.2rem; }
+  .hero-logo { display: none; }
+}
+@media (max-width: 420px) {
+  .hero-card { grid-template-columns: 1fr; }
+  .pole { width: 100%; min-height: 22px; height: 22px; background: repeating-linear-gradient(70deg, #0a0a0a 0 12px, #c9a13b 12px 24px, #f6e6a8 24px 28px, #c9a13b 28px 36px); background-size: 96px 100%; animation-name: girarH; }
+  .pole::before { background: linear-gradient(180deg, rgba(0, 0, 0, .55), rgba(255, 255, 255, .22) 30%, transparent 55%, rgba(0, 0, 0, .6)); }
+  @keyframes girarH { to { background-position: 96px 0; } }
+}

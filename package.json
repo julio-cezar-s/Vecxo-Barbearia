@@ -1,0 +1,11 @@
+{
+  "name": "vecxo-barbearia",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Site da Vecxo Barbearia (HTML/CSS/JS) com painel do administrador em React e banco no Supabase",
+  "scripts": {
+    "instalar": "npm --prefix painel install",
+    "painel": "npm --prefix painel run dev",
+    "build": "node ferramentas/montar-site.mjs"
+  }
+}

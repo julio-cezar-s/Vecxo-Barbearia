@@ -1,0 +1,11 @@
+/* Profissionais */
+.team { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1.5rem; }
+.pro { background: linear-gradient(170deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); border-radius: 6px; padding: 2rem 1.6rem 1.6rem; display: flex; flex-direction: column; gap: 1rem; min-width: 0; box-shadow: var(--sombra); transition: transform .4s ease, border-color .4s ease, box-shadow .4s ease; }
+.pro:hover { transform: translateY(-4px); border-color: var(--line-forte); box-shadow: var(--brilho); }
+.avatar { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 1.9rem; color: var(--gold-claro); background: radial-gradient(circle at 30% 25%, #25221a, #07070a 70%); border: 2px solid transparent; background-clip: padding-box; position: relative; box-shadow: 0 0 0 2px rgba(212, 175, 55, .55), 0 10px 24px -10px rgba(212, 175, 55, .5); }
+.pro h3 { font-size: 1.45rem; font-weight: 700; letter-spacing: .07em; }
+.role { color: var(--accent-texto); font-weight: 700; font-size: .72rem; letter-spacing: .22em; text-transform: uppercase; margin-top: .35rem; }
+.pro p { color: var(--muted); font-size: .94rem; }
+.tags { display: flex; flex-wrap: wrap; gap: .45rem; list-style: none; margin: 0; padding: 0; }
+.tags li { font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--fg); border: 1px solid var(--line-forte); border-radius: 999px; padding: .22rem .8rem; }
+.pro .btn { margin-top: auto; }
