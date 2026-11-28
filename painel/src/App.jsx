@@ -1,0 +1,100 @@
+import { useCallback, useEffect, useState } from "react";
+import { configurado } from "./configuracao/supabase.js";
+import { ProvedorAutenticacao, useAutenticacao } from "./contexto/Autenticacao.jsx";
+import { ProvedorAviso } from "./componentes/Aviso.jsx";
+import Topo from "./componentes/Topo.jsx";
+import Login from "./paginas/Login.jsx";
+import Mensagem from "./paginas/Mensagem.jsx";
+import Inicio from "./paginas/Inicio.jsx";
+import Agendamentos from "./paginas/Agendamentos.jsx";
+import Negocio from "./paginas/Negocio.jsx";
+import Horarios from "./paginas/Horarios.jsx";
+import Servicos from "./paginas/Servicos.jsx";
+import Equipe from "./paginas/Equipe.jsx";
+import Reserva from "./paginas/Reserva.jsx";
+import { carregarTudo } from "./dados/consultas.js";
+
+const ABAS = [
+  ["inicio", "Resumo"],
+  ["agendamentos", "Agendamentos"],
+  ["negocio", "Negócio"],
+  ["horarios", "Horários"],
+  ["servicos", "Serviços e preços"],
+  ["equipe", "Equipe"],
+  ["reserva", "Cópia de reserva"]
+];
+
+function Painel() {
+  const [aba, setAba] = useState("inicio");
+  const [dados, setDados] = useState(null);
+  const [versao, setVersao] = useState(0);
+  const [erro, setErro] = useState("");
+
+  /* Cada recarga troca a "versão", e as páginas recomeçam com os dados novos do banco. */
+  const recarregar = useCallback(async () => {
+    try {
+      setDados(await carregarTudo());
+      setVersao((v) => v + 1);
+      setErro("");
+    } catch (e) {
+      setErro(e.message);
+    }
+  }, []);
+
+  useEffect(() => { recarregar(); }, [recarregar]);
+
+  if (erro) {
+    return <Mensagem titulo="Não foi possível carregar" acao={<button className="btn primary" onClick={recarregar}>Tentar de novo</button>}><p>{erro}</p></Mensagem>;
+  }
+  if (!dados) return <Mensagem titulo="Carregando…"><p>Buscando os dados da barbearia.</p></Mensagem>;
+
+  const pagina = {
+    inicio: <Inicio dados={dados} aoVerAgenda={() => setAba("agendamentos")} />,
+    agendamentos: <Agendamentos dados={dados} />,
+    negocio: <Negocio dados={dados} recarregar={recarregar} />,
+    horarios: <Horarios dados={dados} recarregar={recarregar} />,
+    servicos: <Servicos dados={dados} recarregar={recarregar} />,
+    equipe: <Equipe dados={dados} recarregar={recarregar} />,
+    reserva: <Reserva dados={dados} />
+  }[aba];
+
+  return (
+    <>
+      <Topo abas={ABAS} aba={aba} aoTrocar={setAba} />
+      <main className="adm-conteudo" key={aba + versao}>{pagina}</main>
+    </>
+  );
+}
+
+function Conteudo() {
+  const { carregando, sessao, admin, sair } = useAutenticacao();
+
+  if (carregando) return <Mensagem titulo="Carregando…"><p>Verificando seu acesso.</p></Mensagem>;
+  if (!sessao) return <Login />;
+  if (admin === null) return <Mensagem titulo="Carregando…"><p>Verificando suas permissões.</p></Mensagem>;
+  if (!admin) {
+    return (
+      <Mensagem titulo="Sem permissão" acao={<button className="btn" onClick={sair}>Sair</button>}>
+        <p>Esta conta não está na lista de administradores. Peça para registrarem seu e-mail na tabela <code>administradores</code>.</p>
+      </Mensagem>
+    );
+  }
+  return <Painel />;
+}
+
+export default function App() {
+  if (!configurado) {
+    return (
+      <Mensagem titulo="Supabase não configurado">
+        <p>Preencha a <code>url</code> e a <code>chave</code> em <code>scripts/dados/supabase-config.js</code> e gere o painel de novo.</p>
+      </Mensagem>
+    );
+  }
+  return (
+    <ProvedorAviso>
+      <ProvedorAutenticacao>
+        <Conteudo />
+      </ProvedorAutenticacao>
+    </ProvedorAviso>
+  );
+}

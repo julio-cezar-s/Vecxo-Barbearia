@@ -1,0 +1,24 @@
+/* Listas de serviços e equipe */
+.adm-lista { display: grid; gap: 1rem; margin-bottom: 1rem; }
+.adm-item { background: linear-gradient(170deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--sombra); padding: 1.3rem; transition: border-color .3s ease; display: grid; gap: 1rem; min-width: 0; }
+.adm-item-topo { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; }
+.adm-item:hover { border-color: var(--line-forte); }
+.adm-item-topo h2 { font-size: 1.1rem; font-weight: 700; letter-spacing: .08em; color: var(--accent-texto); overflow-wrap: anywhere; }
+.adm-item-botoes { display: flex; gap: .4rem; }
+.adm-item-botoes button { min-width: 42px; min-height: 42px; padding: 0 .7rem; border-radius: var(--raio); border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: 700 .88rem var(--font-body); cursor: pointer; transition: border-color .3s ease, color .3s ease; }
+.adm-item-botoes button:hover:not(:disabled) { border-color: var(--gold); color: var(--gold-claro); }
+.adm-item-botoes button:disabled { opacity: .35; cursor: default; }
+.adm-item-botoes .perigo { color: var(--danger); }
+.adm-item-botoes .perigo:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+.adm-item-grade { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 1rem; }
+.adm-item-grade .largo { grid-column: 1 / -1; }
+.adm-item-grade.equipe { grid-template-columns: 1fr 1fr; }
+@media (max-width: 760px) { .adm-item-grade { grid-template-columns: 1fr 1fr; } .adm-item-grade > :first-child { grid-column: 1 / -1; } }
+@media (max-width: 440px) { .adm-item-grade, .adm-item-grade.equipe { grid-template-columns: 1fr; } }
+.adm-vazio { color: var(--muted); padding: 1.4rem; border: 1px dashed var(--line-forte); border-radius: 6px; text-align: center; }
+
+.adm-acoes-linha { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+
+.adm-item-grade.contato { grid-template-columns: 1fr 1fr; }
+.adm-item-grade .adm-interruptor.largo { grid-column: 1 / -1; }
+.adm-vazio { color: var(--muted); padding: 1.4rem; border: 1px dashed var(--line-forte); border-radius: 6px; text-align: center; }

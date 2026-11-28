@@ -1,0 +1,7 @@
+/* Abas */
+.adm-abas-caixa { border-top: 1px solid var(--line); }
+.adm-abas { display: flex; gap: .25rem; overflow-x: auto; max-width: 1140px; margin-inline: auto; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); scrollbar-width: thin; }
+.adm-abas button { flex: none; background: none; border: 0; border-bottom: 2px solid transparent; padding: .85rem 1rem; font: 700 .72rem var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); cursor: pointer; min-height: 48px; transition: color .3s ease, border-color .3s ease; }
+.adm-abas button:hover { color: var(--gold-claro); }
+.adm-abas button[aria-selected="true"] { color: var(--gold-claro); border-bottom-color: var(--gold); }
+.adm-contagem { display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 .3rem; margin-left: .3rem; border-radius: 999px; background: var(--gold-metal); color: #0a0907; font-size: .72rem; letter-spacing: 0; }

@@ -1,0 +1,30 @@
+/* Resumo e agendamentos */
+.adm-contadores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.2rem; }
+.adm-contador { position: relative; background: linear-gradient(170deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--sombra); padding: 1.2rem 1.3rem; display: grid; gap: .35rem; transition: border-color .3s ease, transform .3s ease; }
+.adm-contador:hover { border-color: var(--line-forte); transform: translateY(-2px); }
+.adm-contador::before { content: ""; position: absolute; left: 14px; right: 14px; top: -1px; height: 1px; background: var(--gold-linha); }
+.adm-contador strong { font-family: var(--font-display); font-size: 2.6rem; font-weight: 700; line-height: 1; background: var(--gold-texto); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.adm-contador span { color: var(--muted); font-weight: 700; font-size: .68rem; letter-spacing: .16em; text-transform: uppercase; }
+@media (max-width: 760px) { .adm-contadores { grid-template-columns: 1fr 1fr; } }
+
+.adm-proximos { list-style: none; margin: 0; padding: 0; display: grid; gap: .2rem; }
+.adm-proximos li { display: grid; grid-template-columns: 9.5rem 1fr auto; gap: .8rem; align-items: center; padding: .6rem 0; border-top: 1px solid var(--line); }
+.adm-proximos li:first-child { border-top: 0; }
+.adm-proximo-hora { font-weight: 800; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .adm-proximos li { grid-template-columns: 1fr auto; } .adm-proximo-hora { grid-column: 1 / -1; } }
+
+.adm-filtros { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; margin-bottom: 1.2rem; }
+.adm-filtros .campo { min-width: 180px; }
+.adm-tabela.agenda { min-width: 760px; }
+.adm-acoes-celula { display: flex; flex-wrap: wrap; gap: .4rem; }
+
+.adm-selo { display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .78rem; font-weight: 700; text-transform: capitalize; border: 1px solid var(--line); color: var(--muted); }
+.adm-selo.pendente { color: var(--accent-texto); border-color: var(--gold); background: rgba(212, 175, 55, .1); }
+.adm-selo.confirmado { color: var(--ok); border-color: var(--ok); }
+.adm-selo.concluido { color: var(--fg); border-color: var(--fg); }
+
+/* Cópia de reserva */
+.adm-passos { margin: 0; padding-left: 1.3rem; display: grid; gap: .45rem; }
+.adm-codigo { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 0 1.2rem; margin: 1.2rem 0; }
+.adm-codigo summary { cursor: pointer; font-weight: 700; padding: 1rem 0; }
+.adm-codigo pre { margin: 0 0 1.2rem; padding: 1rem; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; overflow: auto; max-height: 420px; font: 500 .8rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }

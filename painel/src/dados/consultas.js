@@ -1,0 +1,144 @@
+/* Todas as conversas com o banco (Supabase) ficam aqui. */
+import { supabase } from "../configuracao/supabase.js";
+import { formatarFone } from "../utilitarios/formatar.js";
+import { fixarIds } from "../utilitarios/listas.js";
+import { numero } from "../utilitarios/validar.js";
+
+const CONFIG_PADRAO = { email: "", instagram: "", endereco: "", referencia: "", fuso_horario: "America/Porto_Velho" };
+
+/* Traduz os erros do banco para frases que fazem sentido. */
+function traduzir(erro) {
+  const texto = `${erro.message || ""}`;
+  if (erro.code === "23503") return new Error("Este item já tem agendamentos. Desative-o em vez de remover.");
+  if (erro.code === "42501" || /row-level security|permission denied/i.test(texto)) return new Error("Sem permissão para salvar. Saia e entre de novo.");
+  if (erro.code === "23505") return new Error("Já existe um item com esse nome ou valor.");
+  if (erro.code === "23P01") return new Error("Esse horário conflita com outro agendamento do mesmo barbeiro.");
+  return new Error(texto || "Erro ao falar com o banco de dados.");
+}
+
+function checar(resposta) {
+  if (resposta.error) throw traduzir(resposta.error);
+  return resposta.data;
+}
+
+export async function carregarTudo() {
+  const [config, contatos, horarios, categorias, servicos, barbeiros] = await Promise.all([
+    supabase.from("configuracao").select("*").eq("id", 1).maybeSingle(),
+    supabase.from("contatos").select("*").order("ordem"),
+    supabase.from("horarios").select("*"),
+    supabase.from("categorias").select("*").order("ordem"),
+    supabase.from("servicos").select("*").order("ordem"),
+    supabase.from("barbeiros").select("*").order("ordem")
+  ]);
+
+  const mapaHorarios = {};
+  for (let d = 0; d <= 6; d++) mapaHorarios[d] = null;
+  (checar(horarios) || []).forEach((h) => { mapaHorarios[h.dia_semana] = h.abre == null ? null : [h.abre, h.fecha]; });
+
+  return {
+    config: { ...CONFIG_PADRAO, ...(checar(config) || {}) },
+    contatos: checar(contatos) || [],
+    horarios: mapaHorarios,
+    categorias: checar(categorias) || [],
+    servicos: checar(servicos) || [],
+    barbeiros: checar(barbeiros) || []
+  };
+}
+
+/* Grava a lista inteira: cria/atualiza os itens e apaga os que saíram. */
+async function sincronizar(tabela, atuais, originais) {
+  if (atuais.length) checar(await supabase.from(tabela).upsert(atuais, { onConflict: "id" }));
+  const mantidos = new Set(atuais.map((i) => i.id));
+  const remover = originais.map((i) => i.id).filter((id) => !mantidos.has(id));
+  if (remover.length) checar(await supabase.from(tabela).delete().in("id", remover));
+}
+
+export async function salvarNegocio({ config, contatos }, contatosOriginais) {
+  checar(await supabase.from("configuracao").upsert({
+    id: 1,
+    email: config.email.trim(),
+    instagram: config.instagram.trim(),
+    endereco: config.endereco.trim(),
+    referencia: config.referencia.trim(),
+    fuso_horario: config.fuso_horario,
+    atualizado_em: new Date().toISOString()
+  }));
+
+  const linhas = contatos.map((c, i) => {
+    const digitos = String(c.numero).replace(/\D/g, "");
+    return {
+      id: c.id,
+      rotulo: c.rotulo.trim(),
+      tipo: c.tipo,
+      numero: digitos,
+      exibicao: (c.exibicao || "").trim() || formatarFone(digitos),
+      principal: c.tipo === "whatsapp" && Boolean(c.principal),
+      ordem: i + 1
+    };
+  });
+  /* O principal precisa ser escolhido de propósito (a validação exige). Nenhum número é marcado sozinho. */
+
+  /* Desmarca o principal antigo antes, por causa da regra "só um principal". */
+  checar(await supabase.from("contatos").update({ principal: false }).eq("principal", true));
+  await sincronizar("contatos", linhas, contatosOriginais);
+}
+
+export async function salvarHorarios(horarios) {
+  const linhas = [0, 1, 2, 3, 4, 5, 6].map((d) => ({
+    dia_semana: d,
+    abre: horarios[d] ? Number(horarios[d][0]) : null,
+    fecha: horarios[d] ? Number(horarios[d][1]) : null
+  }));
+  checar(await supabase.from("horarios").upsert(linhas, { onConflict: "dia_semana" }));
+}
+
+export async function salvarServicos(servicos, originais) {
+  const comIds = fixarIds(servicos, originais.map((s) => s.id));
+  const linhas = comIds.map((s, i) => ({
+    id: s.id,
+    nome: s.nome.trim(),
+    categoria: s.categoria,
+    descricao: (s.descricao || "").trim(),
+    duracao_min: numero(s.duracao_min),
+    preco: numero(s.preco),
+    ordem: i + 1,
+    ativo: Boolean(s.ativo)
+  }));
+  await sincronizar("servicos", linhas, originais);
+}
+
+export async function salvarEquipe(barbeiros, originais) {
+  const comIds = fixarIds(barbeiros, originais.map((b) => b.id));
+  const linhas = comIds.map((b, i) => ({
+    id: b.id,
+    nome: b.nome.trim(),
+    funcao: (b.funcao || "").trim() || "Barbeiro",
+    bio: (b.bio || "").trim(),
+    especialidades: b.especialidades,
+    dias: (b.dias || "").trim() || "Seg a sáb",
+    foto_url: b.foto_url || null,
+    ordem: i + 1,
+    ativo: Boolean(b.ativo)
+  }));
+  await sincronizar("barbeiros", linhas, originais);
+}
+
+/* ---------- Agendamentos ---------- */
+
+export async function listarAgendamentos(de, ate) {
+  let consulta = supabase
+    .from("agendamentos")
+    .select("id, criado_em, inicio, fim, nome, telefone, status, servicos(nome, preco), barbeiros(nome)")
+    .order("inicio", { ascending: true });
+  if (de) consulta = consulta.gte("inicio", de.toISOString());
+  if (ate) consulta = consulta.lt("inicio", ate.toISOString());
+  return checar(await consulta) || [];
+}
+
+export async function mudarStatus(id, status) {
+  checar(await supabase.from("agendamentos").update({ status }).eq("id", id));
+}
+
+export async function excluirAgendamento(id) {
+  checar(await supabase.from("agendamentos").delete().eq("id", id));
+}

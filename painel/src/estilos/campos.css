@@ -1,0 +1,11 @@
+/* Campos */
+.campo { display: flex; flex-direction: column; gap: .35rem; min-width: 0; }
+.campo label { font-weight: 700; font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; color: var(--accent-texto); }
+.campo input, .campo select, .campo textarea { width: 100%; min-height: 44px; padding: .5rem .75rem; border: 1px solid var(--line); border-radius: var(--raio); background: var(--bg); color: var(--fg); font: 500 1rem var(--font-body); transition: border-color .3s ease, box-shadow .3s ease; }
+.campo input:hover, .campo select:hover, .campo textarea:hover { border-color: var(--line-forte); }
+.campo input:focus, .campo select:focus, .campo textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212, 175, 55, .22); }
+.campo textarea { min-height: 84px; resize: vertical; line-height: 1.45; }
+.campo input[aria-invalid="true"], .campo select[aria-invalid="true"], .campo textarea[aria-invalid="true"] { border-color: var(--danger); }
+.ajuda { font-size: .82rem; color: var(--muted); }
+.erro { font-size: .85rem; font-weight: 700; color: var(--danger); min-height: 0; }
+.erro:empty { display: none; }

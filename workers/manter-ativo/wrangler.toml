@@ -1,0 +1,7 @@
+name = "vecxo-manter-ativo"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# A cada 2 dias, às 18h UTC (horário diferente do GitHub Actions, de propósito)
+[triggers]
+crons = ["0 18 */2 * *"]

@@ -1,0 +1,18 @@
+/* Tabela de horários */
+.adm-tabela-rolagem { overflow-x: auto; }
+.adm-tabela { width: 100%; border-collapse: collapse; min-width: 480px; }
+.adm-tabela th, .adm-tabela td { text-align: left; padding: .6rem .5rem; border-top: 1px solid var(--line); vertical-align: middle; }
+.adm-tabela thead th { border-top: 0; font-size: .75rem; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-texto); }
+.adm-tabela tbody th { font-weight: 700; }
+.adm-tabela select { min-height: 42px; padding: .3rem .6rem; border: 1px solid var(--line); border-radius: var(--raio); background: var(--bg); color: var(--fg); font: 600 .95rem var(--font-body); font-variant-numeric: tabular-nums; }
+.adm-tabela select:disabled { opacity: .4; }
+.adm-interruptor { display: inline-flex; align-items: center; gap: .5rem; font-weight: 600; cursor: pointer; min-height: 42px; }
+.adm-interruptor input { width: 22px; height: 22px; accent-color: var(--accent); }
+
+/* Celular: a tabela de horários cabe na tela sem rolar */
+@media (max-width: 520px) {
+  .adm-tabela { min-width: 0; }
+  .adm-tabela th, .adm-tabela td { padding: .5rem .2rem; }
+  .adm-tabela select { padding: .3rem .25rem; font-size: .88rem; min-height: 40px; }
+  .adm-interruptor { gap: .35rem; font-size: .88rem; }
+}
