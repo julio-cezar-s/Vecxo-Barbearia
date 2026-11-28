@@ -1,0 +1,86 @@
+/* Endereço, lista de contatos e botões de copiar endereço, números e e-mail. */
+(function (N) {
+  "use strict";
+  var u = N.util, $ = u.$;
+
+  /* Só aparece o que estiver preenchido. Campo vazio = bloco escondido, nunca texto inventado. */
+  function texto(v) { return typeof v === "string" ? v.trim() : ""; }
+  function mostrar(idLinha, idTexto, valor) {
+    $(idTexto).textContent = valor;
+    $(idLinha).hidden = !valor;
+    return !!valor;
+  }
+
+  var enderecoTexto = texto(N.config.endereco);
+  var endereco = mostrar("linhaEndereco", "addr", enderecoTexto);
+  var referencia = mostrar("linhaReferencia", "referencia", texto(N.config.referencia));
+  $("semEndereco").hidden = endereco || referencia;
+  $("acoesEndereco").hidden = !endereco;
+  if (endereco) $("mapsLink").href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(enderecoTexto);
+
+  var email = mostrar("linhaEmail", "ctMail", texto(N.config.email));
+  var insta = mostrar("linhaInstagram", "ctIg", texto(N.config.instagram));
+  $("acoesEmail").hidden = !email;
+
+  /* Lista de telefones e WhatsApp: cada número com seu botão e opção de copiar. */
+  var lista = $("listaContatos");
+  var validos = (N.contatos || []).filter(function (c) {
+    return c && /^\d{10,15}$/.test(String(c.numero || "")) && texto(c.exibicao);
+  });
+  $("semContatos").hidden = validos.length > 0 || email || insta;
+  validos.forEach(function (c, i) {
+    var ehWa = c.tipo === "whatsapp";
+    var li = u.criar("li", "contato-item");
+
+    var info = u.criar("div", "contato-info");
+    var tipo = ehWa ? "WhatsApp" : "Telefone";
+    info.appendChild(u.criar("span", "contato-rotulo", c.rotulo ? c.rotulo + " · " + tipo : tipo));
+    var numero = u.criar("span", "contato-numero", c.exibicao);
+    numero.id = "contato-numero-" + i;
+    info.appendChild(numero);
+
+    var acoes = u.criar("div", "contato-acoes");
+    var principal = u.criar("a", "btn small" + (ehWa ? " primary" : ""), ehWa ? "Chamar no WhatsApp" : "Ligar");
+    if (ehWa) {
+      principal.href = "https://wa.me/" + c.numero + "?text=" +
+        encodeURIComponent("Olá! Vim pelo site da Vecxo Barbearia.");
+      principal.target = "_blank";
+      principal.rel = "noopener";
+    } else {
+      principal.href = u.linkTelefone(c.numero);
+    }
+    var copiar = u.criar("button", "btn small", "Copiar");
+    copiar.type = "button";
+    copiar.setAttribute("data-copy-target", numero.id);
+    copiar.setAttribute("aria-label", "Copiar número " + c.exibicao);
+    acoes.appendChild(principal);
+    acoes.appendChild(copiar);
+
+    li.appendChild(info);
+    li.appendChild(acoes);
+    lista.appendChild(li);
+  });
+
+  function selecionarTexto(no) {
+    var faixa = document.createRange();
+    faixa.selectNodeContents(no);
+    var selecao = window.getSelection();
+    selecao.removeAllRanges();
+    selecao.addRange(faixa);
+  }
+
+  document.addEventListener("click", function (e) {
+    var botao = e.target.closest("[data-copy-target]");
+    if (!botao) return;
+
+    var no = $(botao.getAttribute("data-copy-target"));
+    var texto = no.textContent;
+    var copiou = function () { u.aviso("Copiado"); };
+    var falhou = function () {
+      selecionarTexto(no);
+      u.aviso("Texto selecionado, copie com o menu do aparelho");
+    };
+
+    try { navigator.clipboard.writeText(texto).then(copiou, falhou); } catch (erro) { falhou(); }
+  });
+})(window.Navalha);

@@ -1,0 +1,31 @@
+/* Cartões da equipe de barbeiros. */
+(function (N) {
+  "use strict";
+  var u = N.util, $ = u.$;
+  var caixa = $("team");
+
+  N.barbeiros.forEach(function (b) {
+    var cartao = u.criar("article", "pro");
+    cartao.appendChild(u.criar("div", "avatar", b.nome.charAt(0)));
+
+    var cabecalho = u.criar("div");
+    cabecalho.appendChild(u.criar("h3", null, b.nome));
+    cabecalho.appendChild(u.criar("p", "role", b.funcao));
+    cartao.appendChild(cabecalho);
+
+    cartao.appendChild(u.criar("p", null, b.bio));
+
+    var etiquetas = u.criar("ul", "tags");
+    b.especialidades.forEach(function (e) { etiquetas.appendChild(u.criar("li", null, e)); });
+    cartao.appendChild(etiquetas);
+
+    cartao.appendChild(u.criar("p", "hint", "Atende: " + b.dias));
+
+    var botao = u.criar("button", "btn", "Agendar com " + b.nome.split(" ")[0]);
+    botao.type = "button";
+    botao.addEventListener("click", function () { N.agendamento.escolher(null, b.id); });
+    cartao.appendChild(botao);
+
+    caixa.appendChild(cartao);
+  });
+})(window.Navalha);
