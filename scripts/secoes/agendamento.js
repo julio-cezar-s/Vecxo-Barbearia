@@ -68,20 +68,30 @@
   }
 
   /* Busca no banco os horários ocupados do dia (sem nome nem telefone de ninguém). */
-  function buscarOcupados(iso) {
-    if (buscando[iso]) return;
-    buscando[iso] = true;
-    N.banco.rpc("horarios_ocupados", { p_data: iso }).then(function (linhas) {
-      ocupados[iso] = (linhas || []).map(function (l) {
-        return { barbeiro: l.barbeiro_id, ini: minutosNoFuso(l.inicio), fim: minutosNoFuso(l.fim) };
-      });
-    }).catch(function () {
-      ocupados[iso] = []; /* o servidor confere de novo na hora de agendar */
-    }).then(function () {
-      buscando[iso] = false;
-      if (campoData.value === iso) atualizar();
+ function buscarOcupados(iso) {
+  if (buscando[iso]) return;
+
+  buscando[iso] = true;
+
+  N.banco.rpc("horarios_ocupados", { p_data: iso }).then(function (linhas) {
+    ocupados[iso] = (linhas || []).map(function (l) {
+      return {
+        barbeiro: l.barbeiro_id,
+        ini: minutosNoFuso(l.inicio),
+        fim: minutosNoFuso(l.fim)
+      };
     });
-  }
+
+    delete falhasConsulta[iso];
+  }).catch(function () {
+    delete ocupados[iso];
+    falhasConsulta[iso] = true;
+  }).then(function () {
+    buscando[iso] = false;
+
+    if (campoData.value === iso) atualizar();
+  });
+}
 
   /* Há vaga neste horário? Com "sem preferência", basta um barbeiro livre. */
   function temVaga(iso, inicio, duracao, barbeiroId) {
