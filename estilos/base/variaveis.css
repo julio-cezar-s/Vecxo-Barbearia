@@ -28,6 +28,12 @@
   --danger: #f0786d;
   --ok: #5fcf8e;
   --band: #0d0d10;
+  --topo-bg: rgba(5, 5, 6, .92);
+  --topo-bg-nav: rgba(5, 5, 6, .98);
+  --topo-solido: #050506;
+  --rodape-bg: #050506;
+  --hero-bg: #050506;
+  --hero-card-bg: linear-gradient(160deg, #141418, #0b0b0d);
   --sombra: 0 18px 40px -22px rgba(0, 0, 0, .9);
   --brilho: 0 0 0 1px rgba(212, 175, 55, .35), 0 14px 34px -16px rgba(212, 175, 55, .35);
   --font-display: "Cinzel", "Trajan Pro", Georgia, "Times New Roman", serif;
@@ -50,6 +56,12 @@
   --danger: #b3261e;
   --ok: #1f7a45;
   --band: #ece5d3;
+  --topo-bg: rgba(246, 242, 233, .94);
+  --topo-bg-nav: rgba(246, 242, 233, .99);
+  --topo-solido: #f6f2e9;
+  --rodape-bg: #e2d8bd;
+  --hero-bg: #f6f2e9;
+  --hero-card-bg: linear-gradient(160deg, #fffdf8, #f1ebdc);
   --sombra: 0 16px 34px -22px rgba(60, 45, 10, .45);
   --brilho: 0 0 0 1px rgba(143, 109, 27, .4), 0 14px 30px -16px rgba(143, 109, 27, .4);
   color-scheme: light;

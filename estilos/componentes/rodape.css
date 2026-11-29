@@ -1,11 +1,11 @@
-/* Rodapé: preto, com fio dourado no topo */
-.site-footer { position: relative; background: var(--noir); padding-block: 4rem 2rem; }
+/* Rodapé: preto no escuro e marfim no claro, com fio dourado no topo */
+.site-footer { position: relative; background: var(--rodape-bg); padding-block: 4rem 2rem; }
 .site-footer::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--gold-linha); }
 .footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 2.5rem; }
 @media (max-width: 760px) { .footer-grid { grid-template-columns: 1fr; } }
-.site-footer h3 { font-size: .95rem; font-weight: 700; letter-spacing: .22em; margin-bottom: 1.1rem; color: var(--gold-claro); }
-.site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; font-size: .94rem; color: var(--noir-muted); }
+.site-footer h3 { font-size: .95rem; font-weight: 700; letter-spacing: .22em; margin-bottom: 1.1rem; color: var(--accent-texto); }
+.site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; font-size: .94rem; color: var(--muted); }
 .site-footer a { text-decoration: none; transition: color .3s ease; }
-.site-footer ul a:hover { color: var(--gold-claro); }
-.legal { margin-top: 3rem; padding-top: 1.3rem; border-top: 1px solid var(--line); font-size: .78rem; letter-spacing: .08em; color: var(--noir-muted); text-align: center; }
-.rodape-descricao { margin-top: 1rem; color: var(--noir-muted); max-width: 38ch; }
+.site-footer ul a:hover { color: var(--accent-texto); }
+.legal { margin-top: 3rem; padding-top: 1.3rem; border-top: 1px solid var(--line); font-size: .78rem; letter-spacing: .08em; color: var(--muted); text-align: center; }
+.rodape-descricao { margin-top: 1rem; color: var(--muted); max-width: 38ch; }

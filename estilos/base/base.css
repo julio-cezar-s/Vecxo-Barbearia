@@ -8,7 +8,7 @@ body {
 }
 body::before {
   content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
-  z-index: 40; background: var(--noir);
+  z-index: 40; background: var(--topo-solido);
 }
 h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.1; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
 p { margin: 0; }
