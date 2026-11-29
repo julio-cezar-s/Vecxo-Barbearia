@@ -17,6 +17,7 @@
   /* Horários já ocupados, por dia: { "2026-12-01": [{ barbeiro, ini, fim }] } (minutos do dia). */
   var ocupados = {};
   var buscando = {};
+  var falhasConsulta = {};
 
   /* Erro do último envio: fica na tela até o cliente fazer uma nova ação (mudar um campo ou enviar de novo).
      horaLembrada guarda o horário escolhido enquanto a lista é recarregada, para não perdê-lo. */
