@@ -10,6 +10,6 @@
 window.Navalha = window.Navalha || {};
 
 Navalha.supabase = {
-  url: "",
-  chave: ""
+  url: "https://ekirbhaxxeazroelljdr.supabase.co",
+  chave: "sb_publishable_uMsezDnH1Liid2gfBLQ44A_nlI-n4Vt"
 };
