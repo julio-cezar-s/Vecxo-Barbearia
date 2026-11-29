@@ -143,6 +143,13 @@
       return;
     }
 
+    if (usaBanco && falhasConsulta[campoData.value]) {
+  vazio.textContent = "Não foi possível carregar os horários";
+  horaLembrada = anterior;
+  $("formWarn").textContent = "Falha ao consultar os horários. Tente novamente.";
+  return;
+}
+
     if (usaBanco && ocupados[campoData.value] === undefined) {
       vazio.textContent = "Carregando horários…";
       horaLembrada = anterior;
