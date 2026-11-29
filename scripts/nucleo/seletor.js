@@ -11,7 +11,7 @@
     select.setAttribute("data-seletor", "pronto");
 
     var rotulo = document.querySelector('label[for="' + select.id + '"]');
-    var caixa = u.criar("div", "seletor");
+    var caixa = u.criar("div", "seletor" + (select.getAttribute("data-layout") === "grade" ? " seletor-grade" : ""));
     var botao = u.criar("button", "seletor-botao");
     botao.type = "button";
     botao.id = select.id + "Botao";
@@ -62,6 +62,7 @@
       itens = [];
       var grupoAtual = null;
       Array.prototype.forEach.call(select.options, function (o, i) {
+        if (o.value === "") return; /* a opção vazia ("Escolha...") serve só de texto de espaço reservado */
         var d = dados(o);
         if (d.grupo && d.grupo !== grupoAtual) {
           grupoAtual = d.grupo;
@@ -93,6 +94,12 @@
     function sincronizar() {
       var o = select.options[select.selectedIndex];
       var d = o ? dados(o) : { nome: "", descricao: "", meta: "", preco: "" };
+      var vazio = !o || o.value === "";
+      botao.classList.toggle("vazio", vazio);
+      /* sem nenhuma opção para escolher (ex.: dia fechado), o botão fica desativado */
+      var semOpcoes = itens.length === 0;
+      botao.disabled = semOpcoes;
+      if (semOpcoes && aberto()) fechar(false);
       nomeBotao.textContent = d.nome;
       detalheBotao.textContent = [d.descricao, d.meta].filter(Boolean).join(" · ");
       detalheBotao.hidden = !detalheBotao.textContent;

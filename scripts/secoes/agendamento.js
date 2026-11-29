@@ -21,6 +21,7 @@
   /* Erro do último envio: fica na tela até o cliente fazer uma nova ação (mudar um campo ou enviar de novo).
      horaLembrada guarda o horário escolhido enquanto a lista é recarregada, para não perdê-lo. */
   var erroEnvio = "";
+  var seletorHora = null;
   var horaLembrada = "";
 
   function limparErro() {
@@ -118,7 +119,7 @@
   });
 
   /* Troca as listas nativas do aparelho por seletores no estilo do site (o <select> segue guardando o valor). */
-  if (N.seletor) { N.seletor(campoServico); N.seletor(campoBarbeiro); }
+  if (N.seletor) { N.seletor(campoServico); N.seletor(campoBarbeiro); seletorHora = N.seletor(campoHora); }
 
   /* Data: de hoje até 60 dias à frente. */
   var hoje = lerData(agoraNaLoja().iso);
@@ -141,6 +142,7 @@
 
     if (!campoData.value) {
       $("formWarn").textContent = "";
+      if (seletorHora) seletorHora.atualizar();
       return;
     }
 
@@ -148,6 +150,7 @@
       vazio.textContent = "Carregando horários…";
       horaLembrada = anterior;
       buscarOcupados(campoData.value);
+      if (seletorHora) seletorHora.atualizar();
       return;
     }
 
@@ -169,6 +172,8 @@
         if (usaBanco && !temVaga(campoData.value, m, duracao, campoBarbeiro.value)) continue;
         var o = u.criar("option", null, u.zero(Math.floor(m / 60)) + ":" + u.zero(m % 60));
         o.value = o.textContent;
+        o.dataset.nome = o.textContent;
+        o.dataset.grupo = m < 12 * 60 ? "Manhã" : m < 18 * 60 ? "Tarde" : "Noite";
         campoHora.appendChild(o);
         total++;
       }
@@ -178,6 +183,7 @@
     $("formWarn").textContent = erroEnvio || aviso;
     if (anterior) campoHora.value = anterior;
     if (campoHora.value !== anterior) campoHora.value = "";
+    if (seletorHora) seletorHora.atualizar();
   }
 
   /* Atualiza o resumo e o link do WhatsApp. */

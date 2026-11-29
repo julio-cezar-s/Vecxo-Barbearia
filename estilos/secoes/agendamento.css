@@ -62,3 +62,17 @@ button.btn:disabled { opacity: .5; cursor: wait; }
   .seletor-item { padding-block: .9rem; }
 }
 @media (prefers-reduced-motion: reduce) { .seletor-painel, .seletor-fundo { animation: none; } }
+
+/* Seletor de horário: botões de hora em grade, separados por manhã, tarde e noite */
+.seletor-botao:disabled { cursor: not-allowed; opacity: .6; }
+.seletor-botao.vazio .seletor-nome { font-weight: 500; color: var(--muted); }
+.seletor-grade .seletor-painel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow-x: hidden; gap: .4rem; padding: .5rem; }
+.seletor-grade .seletor-grupo { grid-column: 1 / -1; padding: .6rem .3rem .1rem; }
+.seletor-grade .seletor-grupo:first-child { padding-top: .2rem; }
+.seletor-grade .seletor-item { justify-content: center; padding: .7rem .2rem; border: 1px solid var(--line); text-align: center; }
+.seletor-grade .seletor-item::before { display: none; }
+.seletor-grade .seletor-item-nome { font-family: var(--font-body); font-size: .95rem; letter-spacing: .04em; text-transform: none; font-variant-numeric: tabular-nums; }
+.seletor-grade .seletor-item:hover, .seletor-grade .seletor-item:focus-visible { border-color: var(--gold); }
+.seletor-grade .seletor-item.marcado { background: var(--gold-metal); border-color: var(--gold); color: #17130a; }
+@media (max-width: 640px) { .seletor-grade .seletor-painel { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 360px) { .seletor-grade .seletor-painel { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
