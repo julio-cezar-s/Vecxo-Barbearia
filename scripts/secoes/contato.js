@@ -92,9 +92,13 @@
     var no = $(botao.getAttribute("data-copy-target"));
     var texto = no.textContent;
     var copiou = function () { u.aviso("Copiado"); };
+    /* Se a área de transferência moderna não existir ou for negada (acontece em alguns aplicativos),
+       seleciona o texto e tenta o comando antigo de copiar; só pede para copiar à mão se ele também falhar. */
     var falhou = function () {
       selecionarTexto(no);
-      u.aviso("Texto selecionado, copie com o menu do aparelho");
+      var copiado = false;
+      try { copiado = document.execCommand("copy"); } catch (erro) { copiado = false; }
+      u.aviso(copiado ? "Copiado" : "Texto selecionado, copie com o menu do aparelho");
     };
 
     try { navigator.clipboard.writeText(texto).then(copiou, falhou); } catch (erro) { falhou(); }

@@ -11,7 +11,7 @@ const dist = join(raiz, "dist");
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dist);
 
-for (const item of ["index.html", "_headers", "estilos", "scripts", "imagens"]) {
+for (const item of ["index.html", "manifest.webmanifest", "_headers", "estilos", "scripts", "imagens"]) {
   cpSync(join(raiz, item), join(dist, item), { recursive: true });
 }
 
