@@ -11,6 +11,7 @@ Banco de dados e regras de segurança do site. Nenhum arquivo daqui vai para o n
    3. `03-dados-iniciais.sql`
    4. `04-tempo-real.sql` (faz o painel receber agendamentos na hora)
    5. `06-protecao-agendamento.sql` (**obrigatório**: garante a configuração do negócio e liga a proteção contra spam; o `05-remover-exemplos.sql` só é preciso se você já rodou uma versão antiga do `03`)
+   6. `07-vagas.sql` (aba **Vagas** do painel e seção "Trabalhe conosco" do site; sem ele o resto continua funcionando)
 3. **Desligar cadastro aberto**: em *Authentication* > *Sign In / Providers*, desative **Allow new users to sign up**.
 4. **Criar os dois administradores**: em *Authentication* > *Users* > *Add user* > *Create new user*, informe e-mail e senha e marque *Auto Confirm User*. Faça isso para o Julio e para o Caynã.
 5. **Registrar os administradores**: no SQL Editor, troque os e-mails e execute:

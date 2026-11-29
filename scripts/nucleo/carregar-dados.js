@@ -35,7 +35,11 @@
       }),
       barbeiros: (linhas.barbeiros || []).map(function (b) {
         return { id: b.id, nome: b.nome, funcao: b.funcao, bio: b.bio, especialidades: b.especialidades || [], dias: b.dias };
-      })
+      }),
+      /* null = a consulta das vagas falhou: não mexe no que o site já tem */
+      vagas: Array.isArray(linhas.vagas) ? linhas.vagas.map(function (v) {
+        return { id: v.id, titulo: v.titulo, modelo: v.modelo, modeloTexto: v.modelo_texto || "", descricao: v.descricao || "", requisitos: v.requisitos || "", ativo: v.ativo === true };
+      }) : undefined
     };
   }
 
@@ -57,6 +61,7 @@
     if (d.categorias) N.categorias = d.categorias;
     if (d.servicos && d.servicos.length) N.servicos = d.servicos;
     if (d.barbeiros && d.barbeiros.length) N.barbeiros = d.barbeiros;
+    if (d.vagas) N.vagas = d.vagas;
   }
 
   /* Devolve uma promessa que sempre termina bem: o site abre mesmo sem banco. */
@@ -69,9 +74,11 @@
       N.banco.consultar("horarios?select=*"),
       N.banco.consultar("categorias?select=*&order=ordem"),
       N.banco.consultar("servicos?select=*&order=ordem"),
-      N.banco.consultar("barbeiros?select=*&order=ordem")
+      N.banco.consultar("barbeiros?select=*&order=ordem"),
+      /* As vagas são um extra: se essa consulta falhar (ex.: tabela ainda não criada), o resto do site carrega normal. */
+      N.banco.consultar("vagas?select=*&ativo=eq.true&order=ordem").catch(function () { return null; })
     ]).then(function (r) {
-      var dados = converter({ configuracao: r[0], contatos: r[1], horarios: r[2], categorias: r[3], servicos: r[4], barbeiros: r[5] });
+      var dados = converter({ configuracao: r[0], contatos: r[1], horarios: r[2], categorias: r[3], servicos: r[4], barbeiros: r[5], vagas: r[6] });
       aplicar(dados);
       guardarCache(dados);
       return "banco";

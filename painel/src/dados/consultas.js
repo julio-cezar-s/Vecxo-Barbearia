@@ -22,13 +22,14 @@ function checar(resposta) {
 }
 
 export async function carregarTudo() {
-  const [config, contatos, horarios, categorias, servicos, barbeiros] = await Promise.all([
+  const [config, contatos, horarios, categorias, servicos, barbeiros, vagas] = await Promise.all([
     supabase.from("configuracao").select("*").eq("id", 1).maybeSingle(),
     supabase.from("contatos").select("*").order("ordem"),
     supabase.from("horarios").select("*"),
     supabase.from("categorias").select("*").order("ordem"),
     supabase.from("servicos").select("*").order("ordem"),
-    supabase.from("barbeiros").select("*").order("ordem")
+    supabase.from("barbeiros").select("*").order("ordem"),
+    supabase.from("vagas").select("*").order("ordem")
   ]);
 
   const mapaHorarios = {};
@@ -41,7 +42,10 @@ export async function carregarTudo() {
     horarios: mapaHorarios,
     categorias: checar(categorias) || [],
     servicos: checar(servicos) || [],
-    barbeiros: checar(barbeiros) || []
+    barbeiros: checar(barbeiros) || [],
+    /* Se a tabela de vagas ainda não existir, o resto do painel continua funcionando. */
+    vagas: vagas.error ? [] : vagas.data || [],
+    vagasOk: !vagas.error
   };
 }
 
@@ -121,6 +125,21 @@ export async function salvarEquipe(barbeiros, originais) {
     ativo: Boolean(b.ativo)
   }));
   await sincronizar("barbeiros", linhas, originais);
+}
+
+export async function salvarVagas(vagas, originais) {
+  const comIds = fixarIds(vagas, originais.map((v) => v.id));
+  const linhas = comIds.map((v, i) => ({
+    id: v.id,
+    titulo: v.titulo.trim(),
+    modelo: v.modelo,
+    modelo_texto: v.modelo === "outro" ? (v.modelo_texto || "").trim() : "",
+    descricao: (v.descricao || "").trim(),
+    requisitos: (v.requisitos || "").trim(),
+    ativo: Boolean(v.ativo),
+    ordem: i + 1
+  }));
+  await sincronizar("vagas", linhas, originais);
 }
 
 /* ---------- Agendamentos ---------- */

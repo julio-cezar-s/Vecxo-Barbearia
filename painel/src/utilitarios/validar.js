@@ -62,4 +62,18 @@ export function validarEquipe(barbeiros) {
   return erros;
 }
 
+export function validarVagas(vagas) {
+  const erros = [];
+  vagas.forEach((v, i) => {
+    const nome = v.titulo.trim() || `Vaga ${i + 1}`;
+    if (v.titulo.trim().length < 2) erros.push(`${nome}: falta o título (ex.: Barbeiro).`);
+    if (v.titulo.trim().length > 80) erros.push(`${nome}: o título passa de 80 letras.`);
+    if (v.modelo === "outro" && (v.modelo_texto || "").trim().length < 2) erros.push(`${nome}: escreva o nome da forma de contratação (ex.: Parceria).`);
+    if ((v.modelo_texto || "").length > 60) erros.push(`${nome}: o nome da forma de contratação passa de 60 letras.`);
+    if ((v.descricao || "").length > 600) erros.push(`${nome}: a descrição passa de 600 letras.`);
+    if ((v.requisitos || "").length > 400) erros.push(`${nome}: os requisitos passam de 400 letras.`);
+  });
+  return erros;
+}
+
 export { numero };
