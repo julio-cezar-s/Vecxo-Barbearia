@@ -22,6 +22,8 @@
 @media (max-width: 520px) { .form, .summary { padding: 1.3rem; } .form { grid-template-columns: 1fr; } }
 
 /* Agendamento pelo banco: campo anti-robô (fora da tela) e aviso de sucesso */
+.campo-erro { color: var(--erro); font-weight: 700; font-size: .9rem; line-height: 1.4; }
+.field input.invalido, .field input.invalido:hover, .field input.invalido:focus { border-color: var(--erro); box-shadow: 0 0 0 3px rgba(255, 82, 71, .22); }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .done { background: rgba(95, 207, 142, .08); border: 1px solid var(--ok); border-radius: var(--raio); padding: .85rem 1.1rem; font-weight: 600; color: var(--fg); }
 button.btn:disabled { opacity: .5; cursor: wait; }
