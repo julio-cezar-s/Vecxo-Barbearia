@@ -92,21 +92,33 @@
     return N.barbeiros.some(function (b) { return livre(b.id); });
   }
 
-  /* Preenche as listas de serviço e profissional. */
+  /* Preenche as listas de serviço e profissional. Os data-* alimentam o seletor visual (nome, descrição, duração, valor). */
   N.servicos.forEach(function (s) {
     var o = u.criar("option", null, s.nome + " · " + u.moeda.format(s.preco));
     o.value = s.id;
+    o.dataset.nome = s.nome;
+    o.dataset.descricao = s.descricao || "";
+    o.dataset.meta = s.min + " min";
+    o.dataset.preco = u.moeda.format(s.preco);
+    if (N.categorias && N.categorias[s.categoria]) o.dataset.grupo = N.categorias[s.categoria];
     campoServico.appendChild(o);
   });
 
   var qualquer = u.criar("option", null, "Sem preferência");
   qualquer.value = "qualquer";
+  qualquer.dataset.nome = "Sem preferência";
+  qualquer.dataset.descricao = "O primeiro horário livre, com qualquer barbeiro";
   campoBarbeiro.appendChild(qualquer);
   N.barbeiros.forEach(function (b) {
     var o = u.criar("option", null, b.nome + " · " + b.funcao);
     o.value = b.id;
+    o.dataset.nome = b.nome;
+    o.dataset.descricao = b.funcao || "";
     campoBarbeiro.appendChild(o);
   });
+
+  /* Troca as listas nativas do aparelho por seletores no estilo do site (o <select> segue guardando o valor). */
+  if (N.seletor) { N.seletor(campoServico); N.seletor(campoBarbeiro); }
 
   /* Data: de hoje até 60 dias à frente. */
   var hoje = lerData(agoraNaLoja().iso);
@@ -348,6 +360,8 @@
     escolher: function (servicoId, barbeiroId) {
       if (servicoId) campoServico.value = servicoId;
       if (barbeiroId) campoBarbeiro.value = barbeiroId;
+      campoServico.dispatchEvent(new Event("change"));
+      campoBarbeiro.dispatchEvent(new Event("change"));
       atualizar();
       $("agendar").scrollIntoView({ behavior: "smooth" });
     }

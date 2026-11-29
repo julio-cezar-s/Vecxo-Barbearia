@@ -25,3 +25,40 @@
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .done { background: rgba(95, 207, 142, .08); border: 1px solid var(--ok); border-radius: var(--raio); padding: .85rem 1.1rem; font-weight: 600; color: var(--fg); }
 button.btn:disabled { opacity: .5; cursor: wait; }
+
+/* Seletor de serviço e profissional (painel no estilo do site, em vez da lista nativa do aparelho) */
+.seletor { position: relative; }
+.field select.seletor-nativo { position: absolute; inset: auto 0 0 0; width: 100%; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.seletor-botao { width: 100%; min-height: 56px; display: flex; align-items: center; gap: .9rem; padding: .6rem .85rem; text-align: left; cursor: pointer; border: 1px solid var(--line); border-radius: var(--raio); background: var(--bg); color: var(--fg); font: 500 1rem var(--font-body); transition: border-color .3s ease, box-shadow .3s ease; }
+.seletor-botao:hover { border-color: var(--line-forte); }
+.seletor-botao:focus-visible, .seletor.aberto .seletor-botao { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212, 175, 55, .22); }
+.seletor-texto { flex: 1; min-width: 0; display: grid; gap: .1rem; }
+.seletor-nome { font-weight: 700; line-height: 1.25; }
+.seletor-detalhe { font-size: .8rem; color: var(--muted); font-weight: 500; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seletor-preco { flex: none; font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; color: var(--accent-texto); white-space: nowrap; }
+.seletor-seta { flex: none; width: 9px; height: 9px; margin: 0 .25rem 3px .1rem; border-right: 2px solid var(--accent-texto); border-bottom: 2px solid var(--accent-texto); transform: rotate(45deg); transition: transform .25s ease, margin .25s ease; }
+.seletor.aberto .seletor-seta { transform: rotate(-135deg); margin-bottom: -3px; }
+.seletor-painel { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); max-height: min(420px, 62vh); overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border: 1px solid var(--line-forte); border-radius: 6px; box-shadow: var(--sombra), var(--brilho); padding: .35rem; animation: entrar .2s ease both; }
+.seletor-grupo { padding: .8rem .8rem .35rem; font-size: .66rem; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: var(--accent-texto); display: flex; align-items: center; gap: .6rem; }
+.seletor-grupo::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.seletor-grupo:first-child { padding-top: .45rem; }
+.seletor-item { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem .8rem .75rem 1rem; border-radius: var(--raio); cursor: pointer; outline: none; transition: background-color .2s ease; }
+.seletor-item::before { content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: 3px; border-radius: 2px; background: var(--gold-metal); opacity: 0; transition: opacity .2s ease; }
+.seletor-item:hover, .seletor-item:focus-visible { background: var(--surface-2); }
+.seletor-item.marcado { background: var(--surface-2); }
+.seletor-item.marcado::before, .seletor-item:focus-visible::before { opacity: 1; }
+.seletor-item-corpo { min-width: 0; display: grid; gap: .15rem; }
+.seletor-item-nome { font-family: var(--font-display); font-weight: 700; font-size: .92rem; letter-spacing: .06em; text-transform: uppercase; line-height: 1.25; }
+.seletor-item-desc { font-size: .8rem; color: var(--muted); line-height: 1.4; }
+.seletor-item-lado { flex: none; display: grid; justify-items: end; gap: .1rem; }
+.seletor-item-preco { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; color: var(--accent-texto); white-space: nowrap; }
+.seletor-item-meta { font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.seletor-fundo { display: none; }
+/* No celular a lista abre de baixo para cima, como uma gaveta, para ficar fácil de tocar */
+@media (max-width: 640px) {
+  .seletor-fundo:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 59; background: rgba(0, 0, 0, .55); animation: entrar .2s ease both; }
+  .seletor-painel { position: fixed; z-index: 60; left: 0; right: 0; bottom: 0; top: auto; max-height: 78vh; border-radius: 14px 14px 0 0; padding: .5rem .5rem calc(.8rem + env(safe-area-inset-bottom, 0px)); }
+  .seletor-painel::before { content: ""; display: block; width: 42px; height: 4px; margin: .2rem auto .5rem; border-radius: 2px; background: var(--line-forte); }
+  .seletor-item { padding-block: .9rem; }
+}
+@media (prefers-reduced-motion: reduce) { .seletor-painel, .seletor-fundo { animation: none; } }
