@@ -25,7 +25,8 @@ vecxo-barbearia/
 ├── imagens/                    Logo oficial (logo-vecxo.png e logo-vecxo-transparente.png) e ícones
 ├── painel/                     Painel do administrador (React + Vite)
 │   └── src/                    paginas, componentes, dados, contexto, utilitarios, estilos
-├── supabase/                   SQL das tabelas, segurança, dados iniciais e tempo real
+├── supabase/                   SQL das tabelas, segurança, dados iniciais, tempo real e proteção contra spam
+├── testes/                     Testes do banco (PostgreSQL) e do formulário (jsdom)
 ├── ferramentas/                montar-site.mjs (junta site e painel na pasta dist)
 ├── workers/manter-ativo/       Worker da Cloudflare que evita a pausa do Supabase
 └── .github/workflows/          Robô do GitHub que também evita a pausa
@@ -46,6 +47,14 @@ npm run build        # gera a pasta dist/ com site + painel
 ```
 
 Para ver o site, abra `index.html` (ou sirva a pasta `dist/`).
+
+## Testes
+
+```bash
+npm install            # instala o jsdom (só para os testes)
+npm run teste          # formulário de agendamento (navegador simulado)
+npm run teste:banco    # banco: precisa de um PostgreSQL local descartável (veja testes/banco/rodar.sh)
+```
 
 ## Dados de exemplo
 

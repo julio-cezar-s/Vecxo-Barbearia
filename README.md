@@ -61,6 +61,6 @@ Só entram em ação depois que o projeto Supabase existir.
 
 ## Próximos passos
 
-1. Criar o projeto no Supabase e rodar os SQL da pasta [`supabase/`](supabase/LEIA-ME.md).
+1. Criar o projeto no Supabase e rodar os SQL da pasta [`supabase/`](supabase/LEIA-ME.md) (01 a 04 e o 06).
 2. Preencher `scripts/dados/supabase-config.js`, subir para o GitHub e publicar.
 3. Aviso de novo agendamento por Telegram ou e-mail (grátis).

@@ -6,6 +6,11 @@
   "scripts": {
     "instalar": "npm --prefix painel install",
     "painel": "npm --prefix painel run dev",
-    "build": "node ferramentas/montar-site.mjs"
+    "build": "node ferramentas/montar-site.mjs",
+    "teste": "node testes/site/agendamento.teste.mjs",
+    "teste:banco": "bash testes/banco/rodar.sh"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
   }
 }
