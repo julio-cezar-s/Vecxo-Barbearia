@@ -1,0 +1,19 @@
+# Sistema e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Segredos (nunca envie para o GitHub)
+.env
+.env.*
+*.pem
+*.key
+
+# Dependências e pastas locais
+node_modules/
+.wrangler/
+
+# Resultado da montagem (a Cloudflare gera de novo)
+dist/
+painel/dist/
