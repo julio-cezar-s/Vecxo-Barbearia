@@ -30,6 +30,29 @@
     $("formWarn").textContent = "";
   }
 
+  /* Telefone: mensagem em vermelho embaixo do campo quando o número não é um telefone brasileiro real. */
+  var MENSAGEM_TELEFONE = "Número de telefone incorreto. Digite o DDD e o número, por exemplo (69) 99273-6701.";
+  var MENSAGEM_TELEFONE_VAZIO = "Informe seu telefone com DDD.";
+
+  function mostrarErroTelefone(mensagem) {
+    var caixa = $("erroTelefone");
+    caixa.textContent = mensagem || "";
+    caixa.hidden = !mensagem;
+    campoTelefone.classList.toggle("invalido", !!mensagem);
+    campoTelefone.setAttribute("aria-invalid", mensagem ? "true" : "false");
+  }
+
+  /* final = false enquanto o cliente digita (só reclama quando já dá para saber que está errado);
+     final = true ao sair do campo ou enviar (reclama de tudo que estiver errado ou vazio). */
+  function conferirTelefone(final) {
+    var r = N.telefone.validar(campoTelefone.value);
+    if (r.ok) mostrarErroTelefone("");
+    else if (r.vazio) mostrarErroTelefone(final ? MENSAGEM_TELEFONE_VAZIO : "");
+    else if (r.motivo === "curto" && !final) mostrarErroTelefone("");
+    else mostrarErroTelefone(MENSAGEM_TELEFONE);
+    return r;
+  }
+
   var FUSO_PADRAO = "America/Porto_Velho";
   var MENSAGEM_GENERICA = "Não foi possível agendar agora. Tente de novo ou envie pelo WhatsApp.";
 
@@ -303,14 +326,15 @@
 
     var servico = u.servicoPorId(campoServico.value);
     var nome = campoNome.value.trim();
-    var fone = campoTelefone.value.replace(/\D/g, "");
     var aviso = $("formWarn");
     avisoSucesso.hidden = true;
     erroEnvio = "";
 
     if (!servico || !campoData.value || !campoHora.value) { aviso.textContent = "Escolha serviço, data e horário."; return; }
     if (nome.length < 2) { aviso.textContent = "Informe seu nome."; campoNome.focus(); return; }
-    if (!/^\d{10,13}$/.test(fone)) { aviso.textContent = "Informe um telefone com DDD."; campoTelefone.focus(); return; }
+    var telefone = conferirTelefone(true);
+    if (!telefone.ok) { campoTelefone.focus(); return; }
+    var fone = telefone.digitos;
 
     var dia = campoData.value;
     var hora = campoHora.value;
@@ -357,7 +381,8 @@
     waBtn.classList.remove("primary");
     waBtn.textContent = "Avisar pelo WhatsApp";
     $("bookHint").textContent = "O pedido chega para a barbearia, que confirma o horário com você pelo WhatsApp. Se quiser, avise também por mensagem.";
-    campoTelefone.addEventListener("input", function () { limparErro(); atualizar(); });
+    campoTelefone.addEventListener("input", function () { limparErro(); conferirTelefone(false); atualizar(); });
+    campoTelefone.addEventListener("blur", function () { if (campoTelefone.value.trim()) conferirTelefone(true); });
     pedirFicha();
   }
 

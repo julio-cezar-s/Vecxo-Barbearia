@@ -26,6 +26,7 @@
   --accent-texto: #e2c35c;
   --gold-texto: linear-gradient(135deg, #c9a13b 0%, #f6e6a8 50%, #c9a13b 100%);
   --danger: #f0786d;
+  --erro: #ff5247;
   --ok: #5fcf8e;
   --band: #0d0d10;
   --topo-bg: rgba(5, 5, 6, .92);
@@ -54,6 +55,7 @@
   --accent-texto: #86660f;
   --gold-texto: linear-gradient(135deg, #7d5d0e 0%, #b8902a 50%, #7d5d0e 100%);
   --danger: #b3261e;
+  --erro: #c4160c;
   --ok: #1f7a45;
   --band: #ece5d3;
   --topo-bg: rgba(246, 242, 233, .94);

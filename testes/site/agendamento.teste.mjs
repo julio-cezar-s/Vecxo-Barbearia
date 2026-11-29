@@ -185,7 +185,47 @@ const cenarios = [
     const p = await abrir(); await preencher(p, { nome: "A" }); enviar(p); await dormir(200);
     chk("S25 nome curto: não chama o servidor", criacoes(p).length === 0 && p.$("formWarn").textContent === "Informe seu nome.");
     await preencher(p, { fone: "123" }); enviar(p); await dormir(200);
-    chk("S26 telefone curto: não chama o servidor", criacoes(p).length === 0 && /telefone/.test(p.$("formWarn").textContent));
+    chk("S26 telefone curto: não chama o servidor e mostra 'número incorreto'", criacoes(p).length === 0 && !p.$("erroTelefone").hidden && /incorreto/.test(p.$("erroTelefone").textContent));
+  }],
+  ["Telefone: só número brasileiro real", async () => {
+    const p = await abrir();
+    const digitar = (v) => { p.$("fPhone").value = v; p.$("fPhone").dispatchEvent(new p.win.Event("input", { bubbles: true })); };
+    const erro = () => !p.$("erroTelefone").hidden && /incorreto/.test(p.$("erroTelefone").textContent);
+    const vermelho = () => p.$("fPhone").classList.contains("invalido") && p.$("fPhone").getAttribute("aria-invalid") === "true";
+
+    digitar("69");
+    chk("T1 enquanto digita o começo, não reclama ainda", p.$("erroTelefone").hidden);
+    digitar("abc");
+    chk("T2 letras: 'número incorreto' na hora, campo vermelho", erro() && vermelho());
+    digitar("6999a273670");
+    chk("T3 letra no meio do número: incorreto", erro());
+    digitar("(00) 99273-6701");
+    chk("T4 DDD que não existe: incorreto", erro());
+    digitar("(69) 99999-9999");
+    chk("T5 número repetido: incorreto", erro());
+    digitar("(69) 12345-6789");
+    chk("T6 celular sem 9 na frente: incorreto", erro());
+    digitar("69 8415-9277");
+    chk("T7 10 dígitos começando com 8 (celular antigo): incorreto", erro());
+    digitar("(69) 99273-67012");
+    chk("T8 dígito a mais: incorreto", erro());
+    digitar("(69) 99273-6701");
+    chk("T9 celular certo: some o erro e o vermelho", p.$("erroTelefone").hidden && !p.$("fPhone").classList.contains("invalido") && p.$("fPhone").getAttribute("aria-invalid") === "false");
+    digitar("+55 (69) 99273-6701");
+    chk("T10 com +55: aceito", p.$("erroTelefone").hidden);
+    digitar("69 3441-2345");
+    chk("T11 fixo com DDD: aceito", p.$("erroTelefone").hidden);
+    digitar("+1 69 99273-6701");
+    chk("T12 outro país: incorreto", erro());
+    digitar("   ");
+    chk("T13 vazio enquanto digita: não reclama", p.$("erroTelefone").hidden);
+
+    await preencher(p, { fone: "abc" }); enviar(p); await dormir(200);
+    chk("T14 enviar com letras: não chama o servidor e mostra o erro vermelho", criacoes(p).length === 0 && erro());
+    await preencher(p, { fone: "" }); enviar(p); await dormir(200);
+    chk("T15 enviar sem telefone: pede o telefone, não chama o servidor", criacoes(p).length === 0 && /telefone/.test(p.$("erroTelefone").textContent) && !p.$("erroTelefone").hidden);
+    await preencher(p, { fone: "+55 69 99273-6701" }); enviar(p); await termina(p);
+    chk("T16 +55 é enviado ao servidor só com DDD e número", criacoes(p).length === 1 && criacoes(p)[0].corpo.p_telefone === "69992736701");
   }],
   ["Configuração ausente no banco (linha não existe)", async () => {
     const p = await abrir({ tabelas: { configuracao: [] } });

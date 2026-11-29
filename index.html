@@ -146,7 +146,8 @@
           </div>
           <div class="field full" id="campoTelefone" hidden>
             <label for="fPhone">Seu WhatsApp ou telefone</label>
-            <input type="tel" id="fPhone" inputmode="tel" autocomplete="tel" placeholder="DDD + número">
+            <input type="tel" id="fPhone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="DDD + número" aria-describedby="erroTelefone">
+            <p class="campo-erro" id="erroTelefone" role="alert" hidden></p>
           </div>
           <div class="hp" aria-hidden="true">
             <label for="fSite">Não preencha este campo</label>
@@ -279,6 +280,7 @@
 <script src="scripts/dados/configuracao.js"></script>
 <script src="scripts/dados/supabase-config.js"></script>
 <script src="scripts/nucleo/utilitarios.js"></script>
+<script src="scripts/nucleo/telefone.js"></script>
 <script src="scripts/nucleo/seletor.js"></script>
 <script src="scripts/nucleo/tema.js"></script>
 <script src="scripts/nucleo/menu.js"></script>
