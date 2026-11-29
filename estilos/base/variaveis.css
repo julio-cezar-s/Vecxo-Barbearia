@@ -1,0 +1,56 @@
+/* Identidade visual Vecxo: preto predominante, dourado metálico e detalhes em branco/prata.
+   Tema escuro é o padrão. O tema claro (marfim) é opcional, e cabeçalho, hero e rodapé continuam pretos nos dois. */
+:root {
+  /* Cores fixas da marca (iguais nos dois temas) */
+  --noir: #050506;
+  --noir-2: #0c0c0e;
+  --noir-fg: #f3efe6;
+  --noir-muted: #b4aea0;
+  --gold: #d4af37;
+  --gold-claro: #f3dc92;
+  --gold-escuro: #8f6d1b;
+  --prata: #dfe1e5;
+  --gold-metal: linear-gradient(135deg, #8f6d1b 0%, #d4af37 26%, #f6e6a8 50%, #c9a13b 74%, #8f6d1b 100%);
+  --gold-linha: linear-gradient(90deg, transparent, #d4af37 18%, #f6e6a8 50%, #d4af37 82%, transparent);
+
+  /* Tema escuro (padrão) */
+  --bg: #08080a;
+  --surface: #111114;
+  --surface-2: #17171b;
+  --fg: #f3efe6;
+  --muted: #a8a295;
+  --line: #2c2718;
+  --line-forte: rgba(212, 175, 55, .45);
+  --accent: #d4af37;
+  --accent-fg: #0a0907;
+  --accent-texto: #e2c35c;
+  --gold-texto: linear-gradient(135deg, #c9a13b 0%, #f6e6a8 50%, #c9a13b 100%);
+  --danger: #f0786d;
+  --ok: #5fcf8e;
+  --band: #0d0d10;
+  --sombra: 0 18px 40px -22px rgba(0, 0, 0, .9);
+  --brilho: 0 0 0 1px rgba(212, 175, 55, .35), 0 14px 34px -16px rgba(212, 175, 55, .35);
+  --font-display: "Cinzel", "Trajan Pro", Georgia, "Times New Roman", serif;
+  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --raio: 4px;
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #f6f2e9;
+  --surface: #fffdf8;
+  --surface-2: #f1ebdc;
+  --fg: #16130c;
+  --muted: #6b6454;
+  --line: #ddd2b8;
+  --line-forte: rgba(143, 109, 27, .55);
+  --accent: #b8902a;
+  --accent-fg: #0a0907;
+  --accent-texto: #86660f;
+  --gold-texto: linear-gradient(135deg, #7d5d0e 0%, #b8902a 50%, #7d5d0e 100%);
+  --danger: #b3261e;
+  --ok: #1f7a45;
+  --band: #ece5d3;
+  --sombra: 0 16px 34px -22px rgba(60, 45, 10, .45);
+  --brilho: 0 0 0 1px rgba(143, 109, 27, .4), 0 14px 30px -16px rgba(143, 109, 27, .4);
+  color-scheme: light;
+}

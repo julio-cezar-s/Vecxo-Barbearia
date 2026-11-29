@@ -1,0 +1,2 @@
+/* Aviso rápido (ex.: "Copiado") */
+.toast { position: fixed; left: 50%; bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--noir); color: var(--gold-claro); border: 1px solid var(--line-forte); padding: .65rem 1.3rem; border-radius: var(--raio); font-weight: 700; font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; z-index: 50; box-shadow: var(--brilho); animation: entrar .3s ease both; }
