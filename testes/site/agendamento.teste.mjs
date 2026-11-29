@@ -1,0 +1,222 @@
+/* Testes do formulário de agendamento (scripts/secoes/agendamento.js) num navegador simulado (jsdom),
+   com um Supabase falso. Rodar: npm install && npm run teste */
+import { JSDOM } from "jsdom";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const resultados = [];
+const chk = (nome, cond, extra = "") => resultados.push({ nome, ok: !!cond, extra });
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* Cópia do site com URL/chave falsas (o supabase-config.js verdadeiro fica vazio no repositório). */
+const site = fs.mkdtempSync(path.join(os.tmpdir(), "vecxo-site-"));
+for (const item of ["index.html", "estilos", "scripts", "imagens"]) fs.cpSync(path.join(raiz, item), path.join(site, item), { recursive: true });
+fs.writeFileSync(path.join(site, "scripts/dados/supabase-config.js"),
+  'window.Navalha = window.Navalha || {}; Navalha.supabase = { url: "https://falso.supabase.co", chave: "chave-falsa" };');
+
+const SERVICOS = [{ id: "corte", nome: "Corte", categoria: "cabelo", descricao: "", duracao_min: 40, preco: 45, ordem: 1 }];
+const BARBEIROS = [
+  { id: "julio-cezar", nome: "Julio Cezar", funcao: "Barbeiro", bio: "", especialidades: [], dias: "Seg a sáb", ordem: 1 },
+  { id: "cayna", nome: "Caynã Alves", funcao: "Barbeiro", bio: "", especialidades: [], dias: "Seg a sáb", ordem: 2 }
+];
+const HORARIOS = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ dia_semana: d, abre: d === 0 ? null : 9, fecha: d === 0 ? null : 19 }));
+const TABELAS = {
+  configuracao: [{ id: 1, email: "", instagram: "", endereco: "", referencia: "", fuso_horario: "America/Porto_Velho" }],
+  contatos: [], horarios: HORARIOS, categorias: [{ id: "cabelo", nome: "Cabelo", ordem: 1 }], servicos: SERVICOS, barbeiros: BARBEIROS
+};
+
+function proximoDiaUtil() {
+  const d = new Date(); d.setDate(d.getDate() + 10);
+  while (d.getDay() === 0) d.setDate(d.getDate() + 1);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+
+/* Abre o site com um Supabase falso. opc.tabelas: troca dados; opc.rpc(nome, corpo, n): decide a resposta. */
+async function abrir(opc = {}) {
+  const chamadas = [];
+  const errosScript = [];
+  let nFicha = 0;
+  const resposta = (status, corpo) => ({ ok: status >= 200 && status < 300, status, text: async () => (typeof corpo === "string" ? corpo : JSON.stringify(corpo)) });
+
+  const dom = new JSDOM(fs.readFileSync(path.join(site, "index.html"), "utf8"), {
+    url: "file://" + site + "/index.html", runScripts: "dangerously", resources: "usable", pretendToBeVisual: true,
+    beforeParse(win) {
+      win.addEventListener("error", (e) => errosScript.push(String(e.message)));
+      win.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
+      win.matchMedia = win.matchMedia || (() => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+      win.scrollTo = () => {}; win.Element.prototype.scrollIntoView = () => {};
+      if (opc.agora) { // congela "agora" (para testar o fuso)
+        const Real = win.Date; const t0 = new Real(opc.agora).getTime();
+        win.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(t0); } static now() { return t0; } };
+      }
+      win.fetch = async (url, init = {}) => {
+        const u = String(url);
+        const rpc = u.match(/\/rest\/v1\/rpc\/(\w+)/);
+        if (rpc) {
+          const corpo = init.body ? JSON.parse(init.body) : {};
+          chamadas.push({ nome: rpc[1], corpo, t: Date.now() });
+          if (rpc[1] === "horarios_ocupados") return resposta(200, opc.ocupados ? opc.ocupados(corpo) : []);
+          if (rpc[1] === "iniciar_agendamento") return resposta(200, JSON.stringify("ficha-" + ++nFicha));
+          if (rpc[1] === "criar_agendamento") {
+            const n = chamadas.filter((c) => c.nome === "criar_agendamento").length;
+            const r = opc.criar ? await opc.criar(corpo, n) : { status: 200, corpo: { ok: true, id: "abc" } };
+            if (r === "REDE") throw new TypeError("Failed to fetch");
+            return resposta(r.status, r.corpo);
+          }
+        }
+        const tab = u.match(/\/rest\/v1\/(\w+)\?/);
+        if (tab) {
+          if (opc.tabelasFalham) return resposta(500, { message: "boom" });
+          const dados = (opc.tabelas || {})[tab[1]] ?? TABELAS[tab[1]];
+          return resposta(200, dados);
+        }
+        return resposta(404, "");
+      };
+    }
+  });
+  const win = dom.window; const doc = win.document;
+  for (let i = 0; i < 200 && !(win.Navalha && win.Navalha.agendamento); i++) await dormir(25);
+  if (!(win.Navalha && win.Navalha.agendamento)) throw new Error("página não montou o agendamento");
+  return { win, doc, chamadas, errosScript, $: (id) => doc.getElementById(id) };
+}
+
+/* Preenche o formulário como um cliente. */
+async function preencher(p, { nome = "Maria Silva", fone = "(69) 99273-6701", dia = proximoDiaUtil(), barbeiro = "qualquer", isca = "" } = {}) {
+  const ev = (el, t) => el.dispatchEvent(new p.win.Event(t, { bubbles: true }));
+  p.$("fService").value = "corte"; ev(p.$("fService"), "change");
+  p.$("fBarber").value = barbeiro; ev(p.$("fBarber"), "change");
+  p.$("fDate").value = dia; ev(p.$("fDate"), "change");
+  for (let i = 0; i < 100 && p.$("fTime").options.length < 2; i++) await dormir(20);
+  p.$("fTime").value = p.$("fTime").options[1].value; ev(p.$("fTime"), "change");
+  p.$("fName").value = nome; p.$("fPhone").value = fone; p.$("fSite").value = isca;
+  ev(p.$("fName"), "input"); ev(p.$("fPhone"), "input");
+}
+const enviar = (p) => p.$("bookForm").dispatchEvent(new p.win.Event("submit", { cancelable: true, bubbles: true }));
+async function esperar(cond, ms = 15000) { const t = Date.now(); while (Date.now() - t < ms) { if (cond()) return true; await dormir(30); } return false; }
+const ocupado = (p) => p.$("bookBtn").disabled;
+const termina = (p) => esperar(() => p.$("bookDone").hidden === false || (p.$("formWarn").textContent && p.$("formWarn").textContent !== "Enviando…"));
+const criacoes = (p) => p.chamadas.filter((c) => c.nome === "criar_agendamento");
+const RAW = /null value|violates|constraint|relation|syntax|sqlstate|duplicate key|PGRST|JWT|permission denied|TypeError|Failed to fetch|boom|Error/i;
+
+const cenarios = [
+  ["Fluxo normal", async () => {
+    const p = await abrir(); await preencher(p); const t0 = Date.now(); enviar(p); await termina(p);
+    const c = criacoes(p)[0];
+    chk("S1 envia p_ficha emitida pelo servidor", c && /^ficha-\d+$/.test(c.corpo.p_ficha));
+    chk("S2 envia os campos certos (serviço, nome, telefone só dígitos, p_site vazio)", c.corpo.p_servico === "corte" && c.corpo.p_nome === "Maria Silva" && c.corpo.p_telefone === "69992736701" && c.corpo.p_site === "");
+    chk("S3 'sem preferência' vai como null", c.corpo.p_barbeiro === null);
+    chk("S4 mostra mensagem de sucesso", !p.$("bookDone").hidden && /Pedido enviado/.test(p.$("bookDone").textContent));
+    const emitida = p.chamadas.findIndex((x) => x.nome === "iniciar_agendamento");
+    chk("S6 pediu a ficha ao abrir a página (antes do envio)", emitida >= 0 && emitida < p.chamadas.findIndex((x) => x.nome === "criar_agendamento"));
+    await esperar(() => p.chamadas.filter((x) => x.nome === "iniciar_agendamento").length >= 2);
+    chk("S7 pede ficha nova depois do envio (ficha é de uso único)", p.chamadas.filter((x) => x.nome === "iniciar_agendamento").length >= 2);
+  }],
+  ["Espera mínima", async () => {
+    const p = await abrir(); await preencher(p); enviar(p); await esperar(() => criacoes(p).length === 1);
+    const c = criacoes(p)[0];
+    const emissao = p.chamadas.find((x) => x.nome === "iniciar_agendamento" && x.t).t; // ficha-1 foi a usada
+    chk("S8 envio só sai >= 3,2 s depois de a ficha ter sido emitida (o servidor exige 3 s)", c.corpo.p_ficha === "ficha-1" && c.t - emissao >= 3200, (c.t - emissao) + " ms");
+  }],
+  ["Ficha recusada: repete sozinho", async () => {
+    const p = await abrir({ criar: (c, n) => n === 1 ? { status: 200, corpo: { ok: false, codigo: "ficha", mensagem: "A página ficou aberta por muito tempo. Atualize e tente de novo." } } : { status: 200, corpo: { ok: true, id: "x" } } });
+    await preencher(p); enviar(p); await termina(p);
+    chk("S9 repete com ficha nova e dá certo, sem avisar o cliente", criacoes(p).length === 2 && criacoes(p)[0].corpo.p_ficha !== criacoes(p)[1].corpo.p_ficha && !p.$("bookDone").hidden && p.$("formWarn").textContent === "");
+  }],
+  ["Horário indisponível", async () => {
+    const p = await abrir({ criar: () => ({ status: 200, corpo: { ok: false, codigo: "indisponivel", mensagem: "Horário indisponível. Escolha outro." } }) });
+    await preencher(p); enviar(p); await termina(p);
+    chk("S10 mostra a mensagem do servidor", p.$("formWarn").textContent === "Horário indisponível. Escolha outro.");
+    chk("S11 não mostra sucesso", p.$("bookDone").hidden);
+    chk("S12 recarrega horários ocupados do dia", p.chamadas.filter((c) => c.nome === "horarios_ocupados").length >= 2);
+    chk("S13 botão volta a ficar disponível", !p.$("bookBtn").disabled);
+  }],
+  ["Limite de spam (mensagem do servidor)", async () => {
+    const msg = "Muitas tentativas em pouco tempo. Aguarde alguns minutos ou chame a barbearia no WhatsApp.";
+    const p = await abrir({ criar: () => ({ status: 200, corpo: { ok: false, codigo: "limite", mensagem: msg } }) });
+    await preencher(p); enviar(p); await termina(p);
+    chk("S14 mostra aviso de limite e manda para o WhatsApp", p.$("formWarn").textContent === msg);
+  }],
+  ["Erro técnico do banco (400 com texto cru)", async () => {
+    const p = await abrir({ criar: () => ({ status: 400, corpo: { code: "23502", message: 'null value in column "inicio" of relation "agendamentos" violates not-null constraint' } }) });
+    await preencher(p); enviar(p); await termina(p);
+    const t = p.$("formWarn").textContent;
+    chk("S15 400 com erro cru: cliente vê só o aviso genérico", t === "Não foi possível agendar agora. Tente de novo ou envie pelo WhatsApp." && !RAW.test(t), t);
+  }],
+  ["Erro 500", async () => {
+    const p = await abrir({ criar: () => ({ status: 500, corpo: { message: "boom internal" } }) });
+    await preencher(p); enviar(p); await termina(p);
+    chk("S16 500: aviso genérico, sem texto técnico", /Não foi possível agendar agora/.test(p.$("formWarn").textContent) && !RAW.test(p.$("formWarn").textContent));
+  }],
+  ["Função inexistente (404 PGRST202)", async () => {
+    const p = await abrir({ criar: () => ({ status: 404, corpo: { code: "PGRST202", message: "Could not find the function public.criar_agendamento" } }) });
+    await preencher(p); enviar(p); await termina(p);
+    chk("S17 404/PGRST: aviso genérico", /Não foi possível agendar agora/.test(p.$("formWarn").textContent) && !RAW.test(p.$("formWarn").textContent));
+  }],
+  ["Sem rede", async () => {
+    const p = await abrir({ criar: () => "REDE" });
+    await preencher(p); enviar(p); await termina(p);
+    chk("S18 falha de rede: aviso genérico (sem 'Failed to fetch')", /Não foi possível agendar agora/.test(p.$("formWarn").textContent) && !RAW.test(p.$("formWarn").textContent));
+    chk("S19 após falha o botão volta a funcionar", !p.$("bookBtn").disabled);
+  }],
+  ["Resposta estranha (200 com texto)", async () => {
+    const p = await abrir({ criar: () => ({ status: 200, corpo: '"qualquer coisa"' }) });
+    await preencher(p); enviar(p); await termina(p);
+    chk("S20 resposta fora do formato: aviso genérico e sem sucesso falso", /Não foi possível agendar agora/.test(p.$("formWarn").textContent) && p.$("bookDone").hidden);
+  }],
+  ["Código 'erro' com texto técnico", async () => {
+    const p = await abrir({ criar: () => ({ status: 200, corpo: { ok: false, codigo: "erro", mensagem: "ERROR: relation foo violates constraint" } }) });
+    await preencher(p); enviar(p); await termina(p);
+    chk("S21 mesmo que o servidor mande texto com 'erro', o cliente mostra o genérico", !RAW.test(p.$("formWarn").textContent) && /Não foi possível agendar agora/.test(p.$("formWarn").textContent));
+  }],
+  ["Duplo clique", async () => {
+    const p = await abrir(); await preencher(p); enviar(p); enviar(p); enviar(p); await termina(p); await dormir(300);
+    chk("S22 vários cliques = 1 só pedido", criacoes(p).length === 1);
+  }],
+  ["Campo-isca", async () => {
+    const p = await abrir({ criar: (c) => ({ status: 200, corpo: { ok: true, id: null } }) });
+    await preencher(p, { isca: "http://spam.example" }); enviar(p); await termina(p);
+    chk("S23 isca preenchida vai ao servidor em p_site (para ele registrar o robô)", criacoes(p)[0] && criacoes(p)[0].corpo.p_site === "http://spam.example");
+    chk("S24 robô vê 'recebido' e nada que o denuncie", /Agendamento recebido/.test(p.$("bookDone").textContent));
+  }],
+  ["Validação local", async () => {
+    const p = await abrir(); await preencher(p, { nome: "A" }); enviar(p); await dormir(200);
+    chk("S25 nome curto: não chama o servidor", criacoes(p).length === 0 && p.$("formWarn").textContent === "Informe seu nome.");
+    await preencher(p, { fone: "123" }); enviar(p); await dormir(200);
+    chk("S26 telefone curto: não chama o servidor", criacoes(p).length === 0 && /telefone/.test(p.$("formWarn").textContent));
+  }],
+  ["Configuração ausente no banco (linha não existe)", async () => {
+    const p = await abrir({ tabelas: { configuracao: [] } });
+    chk("S27 site abre e monta o formulário sem configuração no banco", p.$("fService").options.length >= 1);
+    chk("S28 data inicial preenchida", /^\d{4}-\d{2}-\d{2}$/.test(p.$("fDate").value));
+    await preencher(p); enviar(p); await termina(p);
+    chk("S29 agenda normalmente sem a linha de configuração", !p.$("bookDone").hidden);
+  }],
+  ["Fuso inválido na configuração", async () => {
+    const p = await abrir({ tabelas: { configuracao: [{ id: 1, email: "", instagram: "", endereco: "", referencia: "", fuso_horario: "Lugar/Nenhum" }] }, ocupados: () => [{ barbeiro_id: "cayna", inicio: new Date().toISOString(), fim: new Date().toISOString() }] });
+    chk("S30 fuso inválido não derruba a página", p.$("fService").options.length >= 1 && /^\d{4}-\d{2}-\d{2}$/.test(p.$("fDate").value));
+    chk("S30b fuso inválido é trocado pelo padrão (America/Porto_Velho) em todas as seções", p.win.Navalha.config.fusoHorario === "America/Porto_Velho");
+    chk("S30c bloco 'aberto agora' continuou funcionando", !!p.doc.querySelector("#horarios") && p.errosScript.length === 0, p.errosScript.join(" | "));
+  }],
+  ["Banco fora do ar na abertura", async () => {
+    const p = await abrir({ tabelasFalham: true });
+    chk("S31 sem banco, usa dados do configuracao.js e a página monta", p.$("fService").options.length >= 1);
+  }],
+  ["Data de 'hoje' no fuso da barbearia", async () => {
+    // 2026-12-01 02:30 UTC = 2026-11-30 22:30 em Porto Velho; o aparelho está em Tóquio (já dia 01/12 11:30)
+    const p = await abrir({ agora: "2026-12-01T02:30:00Z" });
+    chk("S32 data mínima = dia da barbearia (30/11), não o do aparelho", p.$("fDate").min === "2026-11-30" && p.$("fDate").value === "2026-11-30", p.$("fDate").min + " / " + p.$("fDate").value);
+    chk("S33 data máxima = 60 dias depois do dia da barbearia", p.$("fDate").max === "2027-01-29", p.$("fDate").max);
+  }]
+];
+
+await Promise.all(cenarios.map(async ([nome, fn]) => {
+  try { await fn(); } catch (e) { chk(nome + ": o cenário quebrou: " + e.message, false); }
+}));
+resultados.sort((a, b) => parseInt(a.nome.slice(1)) - parseInt(b.nome.slice(1)));
+for (const r of resultados) console.log((r.ok ? "PASS" : "FAIL") + " | " + r.nome + (r.ok || !r.extra ? "" : " [" + r.extra + "]"));
+const f = resultados.filter((r) => !r.ok).length;
+console.log(`PASS: ${resultados.length - f}   FAIL: ${f}`);
+process.exit(f ? 1 : 0);

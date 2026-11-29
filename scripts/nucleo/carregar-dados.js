@@ -39,9 +39,19 @@
     };
   }
 
+  /* Fuso vazio ou inválido (configuração incompleta no banco) cai no padrão, em vez de derrubar as seções. */
+  function fusoValido(f) {
+    var padrao = (N.config && N.config.fusoHorario) || "America/Porto_Velho";
+    if (!f) return padrao;
+    try { new Intl.DateTimeFormat("en-GB", { timeZone: f }); return f; } catch (e) { return padrao; }
+  }
+
   /* Só troca o que veio preenchido, para uma tabela vazia não apagar o site. */
   function aplicar(d) {
-    if (d.config) N.config = d.config;
+    if (d.config) {
+      d.config.fusoHorario = fusoValido(d.config.fusoHorario);
+      N.config = d.config;
+    }
     if (d.contatos && d.contatos.length) N.contatos = d.contatos;
     if (d.horarios) N.horarios = d.horarios;
     if (d.categorias) N.categorias = d.categorias;

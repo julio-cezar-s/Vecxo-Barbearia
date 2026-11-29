@@ -10,6 +10,7 @@ Banco de dados e regras de segurança do site. Nenhum arquivo daqui vai para o n
    2. `02-seguranca.sql`
    3. `03-dados-iniciais.sql`
    4. `04-tempo-real.sql` (faz o painel receber agendamentos na hora)
+   5. `06-protecao-agendamento.sql` (**obrigatório**: garante a configuração do negócio e liga a proteção contra spam; o `05-remover-exemplos.sql` só é preciso se você já rodou uma versão antiga do `03`)
 3. **Desligar cadastro aberto**: em *Authentication* > *Sign In / Providers*, desative **Allow new users to sign up**.
 4. **Criar os dois administradores**: em *Authentication* > *Users* > *Add user* > *Create new user*, informe e-mail e senha e marque *Auto Confirm User*. Faça isso para o Julio e para o Caynã.
 5. **Registrar os administradores**: no SQL Editor, troque os e-mails e execute:
@@ -30,10 +31,32 @@ where email in ('EMAIL-DO-JULIO@exemplo.com', 'EMAIL-DO-CAYNA@exemplo.com');
 | Administrador | Editar tudo, ver e gerenciar os agendamentos, enviar fotos. |
 | Qualquer outro usuário logado | Nada. Mesmo que alguém consiga criar conta, só quem está na tabela `administradores` escreve. |
 
-A função `criar_agendamento` valida no servidor: serviço, horário de funcionamento, data futura (até 60 dias) e telefone. Ela escolhe o primeiro barbeiro livre quando o cliente marca "sem preferência". O banco também impede dois agendamentos sobrepostos para o mesmo barbeiro.
+A função `criar_agendamento` valida no servidor: serviço, horário de funcionamento, data futura (até 60 dias), nome e telefone. Ela escolhe o primeiro barbeiro livre quando o cliente marca "sem preferência". O banco também impede dois agendamentos sobrepostos para o mesmo barbeiro. Ela **nunca devolve erro técnico**: responde sempre `{ ok, codigo, mensagem }`, e qualquer falha inesperada vira uma mensagem genérica (o detalhe fica só no log do Supabase).
+
+### Proteção contra spam e reservas falsas (`06`)
+
+Tudo roda no servidor, então não dá para burlar mexendo no site:
+
+| Proteção | Padrão |
+|---|---|
+| Ficha assinada de uso único, entregue por `iniciar_agendamento()` ao abrir a página; só vale depois de 3 s e por 2 h (o site espera sozinho, o cliente não percebe) | 3 s / 2 h |
+| Campo-isca: se preenchido, o servidor finge sucesso, não grava nada e pesa 5 tentativas contra o visitante | — |
+| Tentativas por visitante (IP) por hora | 40 |
+| Agendamentos criados por visitante (IP) por hora | 10 |
+| Tentativas por telefone por hora | 8 |
+| Horários em aberto (pendente/confirmado) por telefone | 2 |
+| Agendamentos criados por telefone em 24 h (mesmo cancelando) | 3 |
+| Limite geral de pedidos por hora (trava de emergência: passando disso o site manda o cliente para o WhatsApp) | 40 |
+| Nome e telefone plausíveis (sem link, e-mail, DDD inexistente, número repetido ou sequência) | — |
+| Lista de bloqueio de telefones | vazia |
+
+O IP do visitante nunca é guardado: só um hash com segredo do servidor. Os limites ficam na tabela `antispam_config` (ajuste no *SQL Editor*, por exemplo `update public.antispam_config set max_criados_geral_hora = 60;`). Para barrar um telefone: `insert into public.telefones_bloqueados (telefone, motivo) values ('69999999999', 'spam');` (sem o 55). Os registros de tentativas se apagam sozinhos depois de 3 dias.
+
+Se o cliente passar de algum limite, ele vê uma mensagem pedindo para chamar a barbearia no WhatsApp; o botão de WhatsApp continua funcionando.
 
 ## Atenção
 
 - No plano Free, o projeto **pausa depois de cerca de uma semana sem atividade**. Enquanto estiver pausado, o agendamento não funciona. O site usa a última cópia guardada no navegador e o `configuracao.js` como reserva para continuar mostrando as informações (baixe uma cópia atualizada na aba *Cópia de reserva* do painel). Se o movimento do site for baixo, vale lembrar de acessar o painel de vez em quando ou considerar um plano pago.
-- Spam no formulário: a função valida os dados, mas não impede alguém de enviar muitos pedidos. Se virar problema, adicionamos o Cloudflare Turnstile (grátis).
+- Spam: a proteção do `06` segura robôs simples e abuso repetido. Um atacante determinado, com muitos IPs e telefones, ainda consegue ocupar horários até bater o limite geral por hora. Para esse caso, o próximo passo é o Cloudflare Turnstile (grátis), que não está incluído.
+- Configuração do negócio: a linha `configuracao` (id = 1) é criada pelo `06` e não pode ser apagada. Se ela faltar mesmo assim, o agendamento usa o fuso `America/Porto_Velho`.
 - Os dados iniciais (`03`) trazem contato e endereço vazios e só os WhatsApp reais dos barbeiros; os preços ainda são exemplos. Preencha pelo painel. Se você já rodou uma versão antiga do `03`, rode também o `05-remover-exemplos.sql` (apaga só os números e o endereço de exemplo antigos).

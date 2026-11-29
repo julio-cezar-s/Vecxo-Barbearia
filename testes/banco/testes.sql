@@ -1,0 +1,261 @@
+-- Testes do banco (regressão + segurança). Cada linha imprime PASS ou FAIL.
+-- Rodar com: testes/banco/rodar.sh
+\set ON_ERROR_STOP off
+create schema if not exists teste;
+create table if not exists teste.param (k text primary key, v text);
+
+create or replace function teste.chk(nome text, cond boolean) returns void language plpgsql as $$
+begin
+  if cond is true then raise notice 'PASS | %', nome; else raise notice 'FAIL | %', nome; end if;
+end $$;
+
+create or replace function teste.dia(k text) returns date language sql stable as $$ select v::date from teste.param where k = $1 $$;
+
+-- agenda como visitante anônimo: IP simulado, ficha nova (a menos que seja passada)
+create or replace function teste.ag(ip int, barb text, hora time, tel text,
+  nome text default 'Cliente Teste', serv text default 'corte', dia date default null,
+  ficha text default null, site text default '') returns jsonb language plpgsql as $$
+declare r jsonb; f text;
+begin
+  perform set_config('request.headers', json_build_object('cf-connecting-ip', '10.0.0.' || ip)::text, true);
+  set local role anon;
+  f := coalesce(ficha, public.iniciar_agendamento());
+  r := public.criar_agendamento(serv, barb, coalesce(dia, teste.dia('terca')), hora, nome, tel, f, site);
+  reset role;
+  return r;
+end $$;
+
+grant usage on schema teste to anon, authenticated;
+grant select on teste.param to anon, authenticated;
+
+create or replace function teste.limpar() returns void language plpgsql as $$
+begin
+  delete from public.agendamentos; delete from public.tentativas_agendamento; delete from public.fichas_usadas;
+  delete from public.telefones_bloqueados;
+  update public.antispam_config set max_tentativas_ip_hora = 40, max_criados_ip_hora = 10, max_tentativas_tel_hora = 8,
+    max_ativos_tel = 2, max_criados_tel_dia = 3, max_criados_geral_hora = 40, ficha_espera_seg = 0, ficha_validade_seg = 7200;
+end $$;
+
+-- datas: uma terça (aberto 9-19), um domingo (fechado), a partir de 8 dias à frente
+insert into teste.param values
+  ('terca',   (current_date + ((2 - extract(dow from current_date)::int + 7) % 7) + 14)::text),
+  ('domingo', (current_date + ((0 - extract(dow from current_date)::int + 7) % 7) + 14)::text),
+  ('terca2',  (current_date + ((2 - extract(dow from current_date)::int + 7) % 7) + 21)::text)
+on conflict (k) do update set v = excluded.v;
+
+select teste.limpar();
+\echo === A. CONFIGURACAO AUSENTE
+-- A1: a linha não pode ser apagada
+do $$ begin
+  begin delete from public.configuracao where id = 1; perform teste.chk('A1 apagar configuracao é bloqueado', false);
+  exception when others then perform teste.chk('A1 apagar configuracao é bloqueado', sqlerrm like 'A configuração%'); end;
+end $$;
+-- A2: mesmo com a linha ausente (trigger desligado à força), agendar funciona e devolve resposta limpa
+alter table public.configuracao disable trigger configuracao_nao_apagar;
+delete from public.configuracao;
+select teste.chk('A2 sem configuracao: agendamento criado', (teste.ag(1, 'julio-cezar', '10:00', '69992736701')->>'ok')::boolean);
+select teste.chk('A3 sem configuracao: horarios_ocupados enxerga a reserva',
+  (select count(*) from public.horarios_ocupados(teste.dia('terca'))) = 1);
+select teste.chk('A4 sem configuracao: horário correto (10:00 no fuso de Porto Velho = 14:00 UTC)',
+  (select to_char(inicio at time zone 'UTC','HH24:MI') from public.agendamentos) = '14:00');
+-- A5: fuso inválido salvo na configuração também não derruba
+insert into public.configuracao (id, fuso_horario) values (1, 'Lugar/Nenhum');
+select teste.chk('A5 fuso inválido: usa o padrão e agenda', (teste.ag(2, 'cayna', '11:00', '69984159277')->>'ok')::boolean);
+select teste.chk('A5b fuso inválido: horarios_ocupados não quebra', (select count(*) from public.horarios_ocupados(teste.dia('terca'))) = 2);
+update public.configuracao set fuso_horario = 'America/Porto_Velho' where id = 1;
+alter table public.configuracao enable trigger configuracao_nao_apagar;
+select teste.chk('A6 migração 06 recria a linha ausente', (select count(*) from public.configuracao) = 1);
+select teste.limpar();
+
+\echo === B. REGRESSAO FUNCIONAL
+select teste.chk('B1 agendamento normal', (teste.ag(1,'julio-cezar','10:00','69992736701')->>'ok')::boolean);
+select teste.chk('B2 mesmo horário/barbeiro: indisponível', teste.ag(2,'julio-cezar','10:00','69984159277')->>'codigo' = 'indisponivel');
+select teste.chk('B3 sem preferência: pedido aceito', (teste.ag(3,'qualquer','10:00','69981112233')->>'ok')::boolean);
+select teste.chk('B3b sem preferência caiu no outro barbeiro (Caynã)', (select count(*) from public.agendamentos where barbeiro_id = 'cayna') = 1);
+select teste.chk('B4 terceiro no mesmo horário: indisponível', teste.ag(4,null,'10:00','69982223344')->>'codigo' = 'indisponivel');
+select teste.chk('B5 sobreposição parcial (corte 40min às 10:30) bloqueada', teste.ag(5,'julio-cezar','10:30','69983334455')->>'codigo' = 'indisponivel');
+select teste.chk('B6 horário seguinte livre (10:40+ => 11:00)', (teste.ag(6,'julio-cezar','11:00','69983334455')->>'ok')::boolean);
+select teste.chk('B7 domingo fechado', teste.ag(7,'julio-cezar','10:00','69984445566', dia => teste.dia('domingo'))->>'codigo' = 'fechado');
+select teste.chk('B8 fora do expediente (18:45 corte 40min)', teste.ag(8,'cayna','18:45','69985556677')->>'codigo' = 'expediente');
+select teste.chk('B9 antes de abrir', teste.ag(8,'cayna','08:00','69985556677')->>'codigo' = 'expediente');
+select teste.chk('B10 serviço inválido', teste.ag(9,'cayna','14:00','69986667788', serv => 'nao-existe')->>'codigo' = 'servico');
+select teste.chk('B11 profissional inválido', teste.ag(9,'fantasma','14:00','69986667788')->>'codigo' = 'profissional');
+select teste.chk('B12 data passada', teste.ag(9,'cayna','14:00','69986667788', dia => current_date - 3)->>'codigo' = 'passado');
+select teste.chk('B13 mais de 60 dias', teste.ag(9,'cayna','14:00','69986667788', dia => current_date + 90)->>'codigo' in ('longe','fechado'));
+select teste.chk('B14 data/hora nulas: mensagem limpa', teste.ag(9,'cayna',null,'69986667788')->>'codigo' = 'dados');
+-- cancelado libera o horário
+update public.agendamentos set status = 'cancelado' where barbeiro_id='julio-cezar' and (inicio at time zone 'America/Porto_Velho')::time = '10:00';
+select teste.chk('B15 horário cancelado volta a ficar livre', (teste.ag(10,'julio-cezar','10:00','69987778899')->>'ok')::boolean);
+select teste.chk('B16 horarios_ocupados não expõe nome/telefone (só barbeiro, início, fim)',
+  pg_get_function_result('public.horarios_ocupados(date)'::regprocedure) = 'TABLE(barbeiro_id text, inicio timestamp with time zone, fim timestamp with time zone)');
+select teste.chk('B17 telefone com 55 e formatação é aceito (Caynã: 55 69 8415-9277)', (teste.ag(11,'cayna','15:00','55 (69) 8415-9277')->>'ok')::boolean);
+select teste.limpar();
+
+\echo === C. SEGURANCA - permissoes
+do $$ declare t text; begin
+  foreach t in array array['agendamentos','tentativas_agendamento','antispam_config','fichas_usadas','telefones_bloqueados','administradores'] loop
+    begin
+      execute 'set local role anon'; execute 'select count(*) from public.' || t; execute 'reset role';
+      perform teste.chk('C1 anon NÃO lê ' || t, false);
+    exception when insufficient_privilege then perform teste.chk('C1 anon NÃO lê ' || t, true); reset role;
+              when others then perform teste.chk('C1 anon NÃO lê ' || t || ' (' || sqlerrm || ')', false); reset role; end;
+  end loop;
+end $$;
+do $$ begin
+  begin set local role anon;
+    insert into public.agendamentos (servico_id, barbeiro_id, inicio, fim, nome, telefone) values ('corte','cayna',now()+interval '9 days',now()+interval '9 days 1 hour','Falso Teste','69999999999');
+    perform teste.chk('C2 anon NÃO insere direto em agendamentos', false); reset role;
+  exception when insufficient_privilege then perform teste.chk('C2 anon NÃO insere direto em agendamentos', true); reset role; end;
+  begin set local role anon; perform public.antispam_processar('corte','cayna',current_date,'10:00','x','x','x','','x',1,(select c from public.antispam_config c));
+    perform teste.chk('C3 anon NÃO executa antispam_processar', false); reset role;
+  exception when insufficient_privilege then perform teste.chk('C3 anon NÃO executa antispam_processar', true); reset role; end;
+  begin set local role anon; perform public.fuso_barbearia(); perform teste.chk('C4 anon NÃO executa fuso_barbearia', false); reset role;
+  exception when insufficient_privilege then perform teste.chk('C4 anon NÃO executa fuso_barbearia', true); reset role; end;
+  begin set local role anon; perform public.antispam_ip_hash(); perform teste.chk('C5 anon NÃO executa antispam_ip_hash', false); reset role;
+  exception when insufficient_privilege then perform teste.chk('C5 anon NÃO executa antispam_ip_hash', true); reset role; end;
+  begin set local role anon; update public.configuracao set email = 'x@x.com'; reset role;
+    perform teste.chk('C6 anon NÃO altera configuracao', (select email from public.configuracao) = '');
+  exception when insufficient_privilege then perform teste.chk('C6 anon NÃO altera configuracao', true); reset role; end;
+end $$;
+select teste.chk('C7 função antiga de 6 parâmetros não existe mais',
+  to_regprocedure('public.criar_agendamento(text,text,date,time,text,text)') is null);
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1','adm@x.com'), ('00000000-0000-0000-0000-0000000000b2','comum@x.com') on conflict do nothing;
+insert into public.administradores (user_id) values ('00000000-0000-0000-0000-0000000000a1') on conflict do nothing;
+select teste.ag(1,'julio-cezar','10:00','69992736701');
+do $$ declare n int; begin
+  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000b2', true); set local role authenticated;
+  select count(*) into n from public.agendamentos; reset role;
+  perform teste.chk('C8 usuário logado comum NÃO vê agendamentos', n = 0);
+  perform set_config('request.jwt.claim.sub','00000000-0000-0000-0000-0000000000a1', true); set local role authenticated;
+  select count(*) into n from public.agendamentos; reset role;
+  perform teste.chk('C9 administrador vê agendamentos', n = 1);
+  begin set local role authenticated; select count(*) into n from public.antispam_config; reset role;
+    perform teste.chk('C10 nem admin logado lê o segredo (antispam_config)', false);
+  exception when insufficient_privilege then perform teste.chk('C10 nem admin logado lê o segredo (antispam_config)', true); reset role; end;
+end $$;
+select teste.limpar();
+
+\echo === D. SEGURANCA - ficha, isca, validacao
+select teste.chk('D1 sem ficha é recusado', teste.ag(1,'cayna','10:00','69992736701', ficha => '')->>'codigo' = 'ficha');
+select teste.chk('D2 ficha lixo é recusada', teste.ag(1,'cayna','10:00','69992736701', ficha => 'abc.def.ghi')->>'codigo' = 'ficha');
+select teste.chk('D3 ficha adulterada (iat trocado) é recusada',
+  teste.ag(1,'cayna','10:00','69992736701', ficha => regexp_replace(public.iniciar_agendamento(), '^[0-9]+', '1'))->>'codigo' = 'ficha');
+select teste.chk('D4 ficha com assinatura zerada é recusada',
+  teste.ag(1,'cayna','10:00','69992736701', ficha => (split_part(public.iniciar_agendamento(),'.',1) || '.' || split_part(public.iniciar_agendamento(),'.',2) || '.' || repeat('0',64)))->>'codigo' = 'ficha');
+update public.antispam_config set ficha_validade_seg = 61;
+select teste.chk('D5 ficha vencida (assinada corretamente, 120s atrás) é recusada',
+  teste.ag(1,'cayna','10:00','69992736701', ficha => (floor(extract(epoch from now()))::bigint - 120) || '.' || repeat('a',24) || '.' ||
+     encode(extensions.hmac((floor(extract(epoch from now()))::bigint - 120) || '.' || repeat('a',24), (select chave from public.antispam_config), 'sha256'),'hex'))->>'codigo' = 'ficha');
+update public.antispam_config set ficha_validade_seg = 7200;
+select public.iniciar_agendamento() as ficha \gset
+select teste.chk('D6 ficha válida cria agendamento', (teste.ag(1,'cayna','10:00','69992736701', ficha => :'ficha')->>'ok')::boolean);
+select teste.chk('D7 reaproveitar a mesma ficha é recusado', teste.ag(1,'cayna','12:00','69984159277', ficha => :'ficha')->>'codigo' = 'ficha');
+select teste.chk('D8 só 1 agendamento existe após reuso', (select count(*) from public.agendamentos) = 1);
+select public.iniciar_agendamento() as ficha \gset
+select teste.chk('D9 erro de telefone não gasta a ficha', teste.ag(2,'julio-cezar','13:00','123', ficha => :'ficha')->>'codigo' = 'telefone');
+select teste.chk('D10 corrigido o telefone, a mesma ficha funciona', (teste.ag(2,'julio-cezar','13:00','69984159277', ficha => :'ficha')->>'ok')::boolean);
+update public.antispam_config set ficha_espera_seg = 5;
+select teste.chk('D11 ficha recém-emitida: "cedo" (espera de 5s)', teste.ag(3,'cayna','14:00','69981112233')->>'codigo' = 'cedo');
+update public.antispam_config set ficha_espera_seg = 0;
+select teste.limpar();
+select teste.chk('D12 isca preenchida: finge sucesso', (teste.ag(4,'cayna','10:00','69992736701', site => 'http://spam')->>'ok')::boolean);
+select teste.chk('D13 isca preenchida: NADA gravado', (select count(*) from public.agendamentos) = 0);
+select teste.chk('D14 isca não revela que é isca (sem campo "simulado")', not (teste.ag(4,'cayna','10:00','69992736701', site => 'x') ? 'simulado'));
+select teste.chk('D15 isca registrada como robô', (select count(*) from public.tentativas_agendamento where resultado = 'robo') = 2);
+select teste.limpar();
+-- nome
+select teste.chk('D16 nome "A" recusado',            teste.ag(1,'cayna','10:00','69992736701', nome => 'A')->>'codigo' = 'nome');
+select teste.chk('D17 nome com link recusado',       teste.ag(1,'cayna','10:00','69992736701', nome => 'compre em www.spam.com')->>'codigo' = 'nome');
+select teste.chk('D18 nome com e-mail recusado',     teste.ag(1,'cayna','10:00','69992736701', nome => 'a@b.com')->>'codigo' = 'nome');
+select teste.chk('D19 nome com telefone recusado',   teste.ag(1,'cayna','10:00','69992736701', nome => 'Joao 69999990000')->>'codigo' = 'nome');
+select teste.chk('D20 nome repetitivo recusado',     teste.ag(1,'cayna','10:00','69992736701', nome => 'aaaaaaaaa')->>'codigo' = 'nome');
+select teste.chk('D21 nome só de espaços recusado',  teste.ag(1,'cayna','10:00','69992736701', nome => '    ')->>'codigo' = 'nome');
+select teste.chk('D22 nome 81 letras recusado',      teste.ag(1,'cayna','10:00','69992736701', nome => repeat('ab ', 28))->>'codigo' = 'nome');
+select teste.chk('D23 nomes reais passam (acento, apóstrofo, hífen, "Jr.")',
+  (teste.ag(1,'cayna','10:00','69992736701', nome => 'José D''Ávila-Souza Jr.')->>'ok')::boolean);
+select teste.chk('D24 SQL injection no nome: aceito como texto', (teste.ag(2,'julio-cezar','10:00','69984159277', nome => 'Robert''); drop table agendamentos;--')->>'ok')::boolean);
+select teste.chk('D24b tabela segue de pé e o nome foi gravado literalmente', to_regclass('public.agendamentos') is not null
+  and exists (select 1 from public.agendamentos where nome like 'Robert%drop table%'));
+select teste.limpar();
+-- telefone
+select teste.chk('D25 DDD inexistente (00)',   teste.ag(1,'cayna','10:00','00992736701')->>'codigo' = 'telefone');
+select teste.chk('D26 DDD inexistente (10)',   teste.ag(1,'cayna','10:00','10992736701')->>'codigo' = 'telefone');
+select teste.chk('D27 celular sem 9',          teste.ag(1,'cayna','10:00','69892736701')->>'codigo' = 'telefone');
+select teste.chk('D28 número repetido',        teste.ag(1,'cayna','10:00','69999999999')->>'codigo' = 'telefone');
+select teste.chk('D29 sequência 12345678',     teste.ag(1,'cayna','10:00','6912345678')->>'codigo' = 'telefone');
+select teste.chk('D30 letras no telefone viram dígitos vazios', teste.ag(1,'cayna','10:00','abcdefghij')->>'codigo' = 'telefone');
+select teste.chk('D31 fixo de 10 dígitos legítimo (Caynã 69 8415-9277) passa', (teste.ag(1,'cayna','10:00','6984159277')->>'ok')::boolean);
+select teste.chk('D32 celular de 11 dígitos (Julio) passa', (teste.ag(2,'julio-cezar','10:00','69992736701')->>'ok')::boolean);
+select teste.chk('D33 DDD 55 (RS) com 11 dígitos não é confundido com +55', (teste.ag(3,'cayna','14:00','55991234567')->>'ok')::boolean);
+select teste.limpar();
+-- lista de bloqueio
+insert into public.telefones_bloqueados (telefone, motivo) values ('69992736701','teste');
+select teste.chk('D34 telefone bloqueado é recusado (inclusive com 55)', teste.ag(1,'cayna','10:00','5569992736701')->>'codigo' = 'bloqueado');
+select teste.chk('D35 bloqueio não afeta outros números', (teste.ag(1,'cayna','10:00','69984159277')->>'ok')::boolean);
+select teste.limpar();
+
+\echo === E. SEGURANCA - limites no servidor
+-- por telefone: horários abertos
+select teste.chk('E1 1º horário do telefone', (teste.ag(1,'julio-cezar','09:00','69992736701')->>'ok')::boolean);
+select teste.chk('E2 2º horário do telefone', (teste.ag(1,'julio-cezar','10:00','69992736701')->>'ok')::boolean);
+select teste.chk('E3 3º horário em aberto: recusado', teste.ag(1,'julio-cezar','11:00','69992736701')->>'codigo' = 'ativos');
+select teste.chk('E4 mesmo telefone com 55 também conta', teste.ag(1,'julio-cezar','11:00','5569992736701')->>'codigo' = 'ativos');
+select teste.chk('E5 outro telefone, mesmo IP, não é afetado', (teste.ag(1,'julio-cezar','11:00','69984159277')->>'ok')::boolean);
+select teste.limpar();
+-- sobreposição do mesmo cliente
+select teste.chk('E7 cliente marca com Julio 10:00', (teste.ag(1,'julio-cezar','10:00','69992736701')->>'ok')::boolean);
+select teste.chk('E8 mesmo cliente tenta Caynã no mesmo horário: duplicado', teste.ag(1,'cayna','10:00','69992736701')->>'codigo' = 'duplicado');
+select teste.limpar();
+-- limite diário por telefone (3 criados em 24h, mesmo cancelando)
+update public.antispam_config set max_ativos_tel = 5;
+select teste.chk('E9 1º', (teste.ag(1,'julio-cezar','09:00','69992736701')->>'ok')::boolean);
+select teste.chk('E10 2º', (teste.ag(1,'julio-cezar','10:00','69992736701')->>'ok')::boolean);
+select teste.chk('E11 3º', (teste.ag(1,'julio-cezar','11:00','69992736701')->>'ok')::boolean);
+update public.agendamentos set status = 'cancelado';
+select teste.chk('E12 4º no dia (mesmo após cancelar): recusado', teste.ag(1,'julio-cezar','12:00','69992736701')->>'codigo' = 'limite');
+select teste.limpar();
+-- tentativas por telefone: erros repetidos
+update public.antispam_config set max_tentativas_tel_hora = 3;
+select teste.ag(1,'cayna','10:00','69992736701', serv => 'x');
+select teste.ag(1,'cayna','10:00','69992736701', serv => 'x');
+select teste.ag(1,'cayna','10:00','69992736701', serv => 'x');
+select teste.chk('E13 4ª tentativa do mesmo telefone na hora: limite', teste.ag(2,'cayna','10:00','69992736701')->>'codigo' = 'limite');
+select teste.chk('E14 outro telefone, outro IP, segue normal', (teste.ag(3,'cayna','10:00','69984159277')->>'ok')::boolean);
+select teste.limpar();
+-- por IP: tentativas
+update public.antispam_config set max_tentativas_ip_hora = 5;
+select teste.ag(7,'cayna','10:00','69992736701', nome => 'x') from generate_series(1,5);
+select teste.chk('E15 6ª tentativa do IP: limite (mesmo válida)', teste.ag(7,'cayna','10:00','69984159277')->>'codigo' = 'limite');
+select teste.chk('E16 outro IP não é afetado', (teste.ag(8,'cayna','10:00','69984159277')->>'ok')::boolean);
+select teste.chk('E17 bloqueio por limite não enche a tabela de log', (select count(*) from public.tentativas_agendamento where ip_hash = (select ip_hash from public.tentativas_agendamento limit 1)) <= 6);
+select teste.limpar();
+-- por IP: criados
+update public.antispam_config set max_criados_ip_hora = 2, max_ativos_tel = 5;
+select teste.chk('E18 IP cria 1', (teste.ag(5,'julio-cezar','09:00','69992736701')->>'ok')::boolean);
+select teste.chk('E19 IP cria 2', (teste.ag(5,'julio-cezar','10:00','69984159277')->>'ok')::boolean);
+select teste.chk('E20 IP 3º criado: limite', teste.ag(5,'julio-cezar','11:00','69981112233')->>'codigo' = 'limite');
+select teste.chk('E21 outro IP cria', (teste.ag(6,'julio-cezar','11:00','69981112233')->>'ok')::boolean);
+select teste.limpar();
+-- global
+update public.antispam_config set max_criados_geral_hora = 2;
+select teste.ag(1,'julio-cezar','09:00','69992736701'); select teste.ag(2,'julio-cezar','10:00','69984159277');
+select teste.chk('E22 limite geral: 3º pedido recebe mensagem para usar WhatsApp', teste.ag(3,'julio-cezar','11:00','69981112233')->>'codigo' = 'geral');
+select teste.chk('E23 mensagem do limite geral manda para o WhatsApp', teste.ag(3,'julio-cezar','11:00','69981112233')->>'mensagem' like '%WhatsApp%');
+select teste.limpar();
+-- isca pesa 5 no limite do IP
+update public.antispam_config set max_tentativas_ip_hora = 10;
+select teste.ag(9,'cayna','10:00','69992736701', site => 'x') from generate_series(1,2);
+select teste.chk('E24 2 iscas (peso 5) bloqueiam o IP do robô', teste.ag(9,'cayna','10:00','69984159277')->>'codigo' = 'limite');
+select teste.limpar();
+-- privacidade
+select teste.ag(1,'cayna','10:00','69992736701');
+select teste.chk('E25 log não guarda IP nem telefone em claro',
+  (select count(*) from public.tentativas_agendamento where ip_hash like '10.0.0.%' or tel_hash like '%69992736701%') = 0
+  and (select length(ip_hash) from public.tentativas_agendamento limit 1) = 64);
+-- limpeza de rotina não derruba
+select teste.chk('E26 mensagens nunca contêm texto técnico (null value, violates, constraint)',
+  not exists (select 1 from (select teste.ag(1,'cayna','10:00', t, nome => n, serv => s)::text as r
+     from (values ('69992736701','Ana','corte'),(null,'Ana','corte'),('69992736701',null,'corte'),('69992736701','Ana',null)) v(t,n,s)) q
+     where r ~* 'null value|violates|constraint|relation|syntax|sqlstate'));
+select teste.limpar();
+\echo === FIM

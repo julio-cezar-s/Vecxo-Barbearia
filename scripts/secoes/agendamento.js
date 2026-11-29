@@ -29,6 +29,23 @@
     $("formWarn").textContent = "";
   }
 
+  var FUSO_PADRAO = "America/Porto_Velho";
+  var MENSAGEM_GENERICA = "Não foi possível agendar agora. Tente de novo ou envie pelo WhatsApp.";
+
+  /* Fuso da barbearia; se a configuração faltar ou o fuso for inválido, usa o padrão. */
+  function fusoLoja() {
+    var f = (N.config && N.config.fusoHorario) || FUSO_PADRAO;
+    try { new Intl.DateTimeFormat("en-GB", { timeZone: f }); return f; } catch (e) { return FUSO_PADRAO; }
+  }
+
+  /* Data (AAAA-MM-DD) e minutos do dia de agora, no fuso da barbearia (o servidor também usa esse fuso). */
+  function agoraNaLoja() {
+    var partes = new Intl.DateTimeFormat("en-GB", { timeZone: fusoLoja(), year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+    var v = {};
+    partes.forEach(function (p) { v[p.type] = p.value; });
+    return { iso: v.year + "-" + v.month + "-" + v.day, min: +v.hour * 60 + +v.minute };
+  }
+
   function formatarIso(d) {
     return d.getFullYear() + "-" + u.zero(d.getMonth() + 1) + "-" + u.zero(d.getDate());
   }
@@ -40,7 +57,7 @@
 
   /* Minutos desde a meia-noite no fuso da barbearia. */
   function minutosNoFuso(iso) {
-    var partes = new Intl.DateTimeFormat("en-GB", { timeZone: N.config.fusoHorario, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(iso));
+    var partes = new Intl.DateTimeFormat("en-GB", { timeZone: fusoLoja(), hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(iso));
     var h = 0, m = 0;
     partes.forEach(function (p) {
       if (p.type === "hour") h = +p.value;
@@ -92,7 +109,7 @@
   });
 
   /* Data: de hoje até 60 dias à frente. */
-  var hoje = new Date();
+  var hoje = lerData(agoraNaLoja().iso);
   campoData.min = formatarIso(hoje);
   campoData.value = formatarIso(hoje);
   var limite = new Date(hoje);
@@ -130,9 +147,9 @@
     } else {
       var servico = u.servicoPorId(campoServico.value);
       var duracao = servico ? servico.min : 30;
-      var agora = new Date();
-      var ehHoje = formatarIso(d) === formatarIso(agora);
-      var minutosAgora = agora.getHours() * 60 + agora.getMinutes();
+      var agora = agoraNaLoja();
+      var ehHoje = formatarIso(d) === agora.iso;
+      var minutosAgora = agora.min;
       var total = 0;
 
       for (var m = h[0] * 60; m + duracao <= h[1] * 60; m += 30) {
@@ -200,6 +217,67 @@
     avisoSucesso.hidden = false;
   }
 
+  /* Ficha de segurança: o servidor entrega uma ficha assinada ao abrir a página e só aceita o pedido
+     com ela (uso único, e só depois de alguns segundos). O cliente espera esse tempo sozinho. */
+  var ESPERA_FICHA_MS = 3300;
+  var VALIDADE_FICHA_MS = 100 * 60 * 1000;
+  var ficha = null;
+  var fichaEm = 0;
+  var pedindoFicha = null;
+
+  function pedirFicha() {
+    if (!usaBanco) return Promise.resolve();
+    if (pedindoFicha) return pedindoFicha;
+    pedindoFicha = N.banco.rpc("iniciar_agendamento", {}).then(function (t) {
+      ficha = typeof t === "string" ? t : null;
+      fichaEm = Date.now();
+    }).catch(function () {
+      ficha = null;
+    }).then(function () {
+      pedindoFicha = null;
+    });
+    return pedindoFicha;
+  }
+
+  function fichaPronta() {
+    var velha = !ficha || Date.now() - fichaEm > VALIDADE_FICHA_MS;
+    return (velha ? pedirFicha() : Promise.resolve()).then(function () {
+      if (!ficha) throw new Error("sem ficha");
+      var falta = ESPERA_FICHA_MS - (Date.now() - fichaEm);
+      if (falta <= 0) return;
+      return new Promise(function (ok) { setTimeout(ok, falta); });
+    });
+  }
+
+  /* Uma tentativa de gravar. Devolve sempre um objeto { ok, codigo, mensagem } (erros de rede viram "erro"). */
+  function enviarPedido(dados) {
+    return fichaPronta().then(function () {
+      var usada = ficha;
+      ficha = null; /* cada ficha vale um envio só */
+      return N.banco.rpc("criar_agendamento", {
+        p_servico: dados.servico,
+        p_barbeiro: dados.barbeiro,
+        p_data: dados.dia,
+        p_hora: dados.hora,
+        p_nome: dados.nome,
+        p_telefone: dados.fone,
+        p_ficha: usada,
+        p_site: dados.isca
+      });
+    }).then(function (resp) {
+      if (resp && typeof resp === "object" && typeof resp.ok === "boolean") return resp;
+      return { ok: false, codigo: "erro" };
+    }, function () {
+      return { ok: false, codigo: "erro" };
+    });
+  }
+
+  /* Só mostra ao cliente a mensagem escrita pelo servidor; qualquer outra coisa vira o aviso genérico. */
+  function textoParaCliente(resp) {
+    var m = resp && resp.codigo !== "erro" && typeof resp.mensagem === "string" ? resp.mensagem : "";
+    return m && m.length <= 200 ? m : MENSAGEM_GENERICA;
+  }
+
   /* Grava o agendamento no banco (a função criar_agendamento confere tudo de novo no servidor). */
   $("bookForm").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -219,30 +297,34 @@
     var dia = campoData.value;
     var hora = campoHora.value;
     var textoData = lerData(dia).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" });
-
-    /* Campo escondido preenchido = robô: finge sucesso e não grava nada. */
-    if (campoRobo.value) { mostrarSucesso("Agendamento recebido."); return; }
+    var dados = {
+      servico: servico.id,
+      barbeiro: campoBarbeiro.value === "qualquer" ? null : campoBarbeiro.value,
+      dia: dia, hora: hora, nome: nome, fone: fone,
+      isca: campoRobo.value /* campo escondido: preenchido = robô; o servidor finge sucesso e não grava */
+    };
 
     enviando = true;
     aviso.textContent = "Enviando…";
     atualizar();
 
-    N.banco.rpc("criar_agendamento", {
-      p_servico: servico.id,
-      p_barbeiro: campoBarbeiro.value === "qualquer" ? null : campoBarbeiro.value,
-      p_data: dia,
-      p_hora: hora,
-      p_nome: nome,
-      p_telefone: fone
-    }).then(function () {
+    enviarPedido(dados).then(function (resp) {
+      /* Ficha vencida ou cedo demais: pede outra e tenta de novo uma vez, sem incomodar o cliente. */
+      if (!resp.ok && (resp.codigo === "ficha" || resp.codigo === "cedo")) {
+        return pedirFicha().then(function () { return enviarPedido(dados); });
+      }
+      return resp;
+    }).then(function (resp) {
       delete ocupados[dia];
-      campoHora.value = "";
-      aviso.textContent = "";
-      mostrarSucesso("Pedido enviado para " + textoData + " às " + hora + ". A barbearia vai confirmar com você pelo WhatsApp.");
-    }).catch(function (erro) {
-      delete ocupados[dia];
-      erroEnvio = erro.status && erro.status < 500 ? erro.message : "Não foi possível agendar agora. Tente de novo ou envie pelo WhatsApp.";
-      aviso.textContent = erroEnvio;
+      if (resp.ok) {
+        campoHora.value = "";
+        aviso.textContent = "";
+        mostrarSucesso(resp.id ? "Pedido enviado para " + textoData + " às " + hora + ". A barbearia vai confirmar com você pelo WhatsApp." : "Agendamento recebido.");
+      } else {
+        erroEnvio = textoParaCliente(resp);
+        aviso.textContent = erroEnvio;
+      }
+      pedirFicha();
     }).then(function () {
       enviando = false;
       atualizar();
@@ -258,6 +340,7 @@
     waBtn.textContent = "Avisar pelo WhatsApp";
     $("bookHint").textContent = "O pedido chega para a barbearia, que confirma o horário com você pelo WhatsApp. Se quiser, avise também por mensagem.";
     campoTelefone.addEventListener("input", function () { limparErro(); atualizar(); });
+    pedirFicha();
   }
 
   /* Usado pelos botões "Agendar" de serviços e profissionais. */
