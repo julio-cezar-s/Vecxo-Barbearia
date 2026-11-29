@@ -17,7 +17,6 @@
   /* Horários já ocupados, por dia: { "2026-12-01": [{ barbeiro, ini, fim }] } (minutos do dia). */
   var ocupados = {};
   var buscando = {};
-  var falhasConsulta = {};
 
   /* Erro do último envio: fica na tela até o cliente fazer uma nova ação (mudar um campo ou enviar de novo).
      horaLembrada guarda o horário escolhido enquanto a lista é recarregada, para não perdê-lo. */
@@ -68,30 +67,20 @@
   }
 
   /* Busca no banco os horários ocupados do dia (sem nome nem telefone de ninguém). */
- function buscarOcupados(iso) {
-  if (buscando[iso]) return;
-
-  buscando[iso] = true;
-
-  N.banco.rpc("horarios_ocupados", { p_data: iso }).then(function (linhas) {
-    ocupados[iso] = (linhas || []).map(function (l) {
-      return {
-        barbeiro: l.barbeiro_id,
-        ini: minutosNoFuso(l.inicio),
-        fim: minutosNoFuso(l.fim)
-      };
+  function buscarOcupados(iso) {
+    if (buscando[iso]) return;
+    buscando[iso] = true;
+    N.banco.rpc("horarios_ocupados", { p_data: iso }).then(function (linhas) {
+      ocupados[iso] = (linhas || []).map(function (l) {
+        return { barbeiro: l.barbeiro_id, ini: minutosNoFuso(l.inicio), fim: minutosNoFuso(l.fim) };
+      });
+    }).catch(function () {
+      ocupados[iso] = []; /* o servidor confere de novo na hora de agendar */
+    }).then(function () {
+      buscando[iso] = false;
+      if (campoData.value === iso) atualizar();
     });
-
-    delete falhasConsulta[iso];
-  }).catch(function () {
-    delete ocupados[iso];
-    falhasConsulta[iso] = true;
-  }).then(function () {
-    buscando[iso] = false;
-
-    if (campoData.value === iso) atualizar();
-  });
-}
+  }
 
   /* Há vaga neste horário? Com "sem preferência", basta um barbeiro livre. */
   function temVaga(iso, inicio, duracao, barbeiroId) {
@@ -142,13 +131,6 @@
       $("formWarn").textContent = "";
       return;
     }
-
-    if (usaBanco && falhasConsulta[campoData.value]) {
-  vazio.textContent = "Não foi possível carregar os horários";
-  horaLembrada = anterior;
-  $("formWarn").textContent = "Falha ao consultar os horários. Tente novamente.";
-  return;
-}
 
     if (usaBanco && ocupados[campoData.value] === undefined) {
       vazio.textContent = "Carregando horários…";
@@ -226,18 +208,9 @@
     }
   }
 
- [campoServico, campoBarbeiro, campoData, campoHora].forEach(function (c) {
-  c.addEventListener("change", function () {
-    limparErro();
-
-    if (usaBanco && campoData.value && falhasConsulta[campoData.value]) {
-      delete falhasConsulta[campoData.value];
-      buscarOcupados(campoData.value);
-    }
-
-    atualizar();
+  [campoServico, campoBarbeiro, campoData, campoHora].forEach(function (c) {
+    c.addEventListener("change", function () { limparErro(); atualizar(); });
   });
-});
   campoNome.addEventListener("input", function () { limparErro(); atualizar(); });
   function mostrarSucesso(texto) {
     avisoSucesso.textContent = texto;
