@@ -19,7 +19,23 @@
   if (endereco) $("mapsLink").href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(enderecoTexto);
 
   var email = mostrar("linhaEmail", "ctMail", texto(N.config.email));
-  var insta = mostrar("linhaInstagram", "ctIg", texto(N.config.instagram));
+  var instaTexto = texto(N.config.instagram);
+  var insta = mostrar("linhaInstagram", "ctIg", instaTexto);
+
+  /* O @ do Instagram vira link para o perfil. Aceita "@usuario", "usuario" ou o endereço completo do perfil;
+     se não der para identificar o usuário com segurança, continua só como texto. */
+  var usuarioIg = instaTexto
+    .replace(/^https?:\/\/(www\.)?instagram\.com\//i, "")
+    .replace(/[?#].*$/, "").replace(/\/+$/, "").replace(/^@/, "");
+  if (insta && /^[A-Za-z0-9._]{1,30}$/.test(usuarioIg)) {
+    var linkIg = u.criar("a", "link-instagram", "@" + usuarioIg);
+    linkIg.href = "https://www.instagram.com/" + usuarioIg + "/";
+    linkIg.target = "_blank";
+    linkIg.rel = "noopener noreferrer";
+    linkIg.setAttribute("aria-label", "Abrir o perfil @" + usuarioIg + " no Instagram");
+    $("ctIg").textContent = "";
+    $("ctIg").appendChild(linkIg);
+  }
   $("acoesEmail").hidden = !email;
 
   /* Lista de telefones e WhatsApp: cada número com seu botão e opção de copiar. */
