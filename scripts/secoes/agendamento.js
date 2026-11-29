@@ -226,9 +226,18 @@
     }
   }
 
-  [campoServico, campoBarbeiro, campoData, campoHora].forEach(function (c) {
-    c.addEventListener("change", function () { limparErro(); atualizar(); });
+ [campoServico, campoBarbeiro, campoData, campoHora].forEach(function (c) {
+  c.addEventListener("change", function () {
+    limparErro();
+
+    if (usaBanco && campoData.value && falhasConsulta[campoData.value]) {
+      delete falhasConsulta[campoData.value];
+      buscarOcupados(campoData.value);
+    }
+
+    atualizar();
   });
+});
   campoNome.addEventListener("input", function () { limparErro(); atualizar(); });
   function mostrarSucesso(texto) {
     avisoSucesso.textContent = texto;
