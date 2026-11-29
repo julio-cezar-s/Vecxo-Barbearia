@@ -258,4 +258,74 @@ select teste.chk('E26 mensagens nunca contêm texto técnico (null value, violat
      from (values ('69992736701','Ana','corte'),(null,'Ana','corte'),('69992736701',null,'corte'),('69992736701','Ana',null)) v(t,n,s)) q
      where r ~* 'null value|violates|constraint|relation|syntax|sqlstate'));
 select teste.limpar();
+\echo === F. VAGAS (Trabalhe conosco)
+delete from public.vagas;
+insert into public.vagas (id, titulo, modelo, ativo, ordem) values ('v-ativa', 'Barbeiro', 'cadeira', true, 1), ('v-rascunho', 'Auxiliar', 'comissao', false, 2);
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'admin@teste'), ('00000000-0000-0000-0000-0000000000b2', 'outro@teste') on conflict do nothing;
+insert into public.administradores (user_id) values ('00000000-0000-0000-0000-0000000000a1') on conflict do nothing;
+do $$
+declare n int;
+begin
+  set local role anon;
+  select count(*) into n from public.vagas;
+  reset role;
+  perform teste.chk('F1 visitante vê só as vagas ativas (1 de 2)', n = 1);
+
+  begin set local role anon; insert into public.vagas (id, titulo, modelo) values ('x', 'Hack', 'fixo');
+    perform teste.chk('F2 visitante NÃO cria vaga', false); reset role;
+  exception when insufficient_privilege then perform teste.chk('F2 visitante NÃO cria vaga', true); reset role; end;
+
+  begin set local role anon; update public.vagas set ativo = false;
+    perform teste.chk('F3 visitante NÃO altera vaga', false); reset role;
+  exception when insufficient_privilege then perform teste.chk('F3 visitante NÃO altera vaga', true); reset role; end;
+
+  begin set local role anon; delete from public.vagas;
+    perform teste.chk('F4 visitante NÃO apaga vaga', false); reset role;
+  exception when insufficient_privilege then perform teste.chk('F4 visitante NÃO apaga vaga', true); reset role; end;
+
+  -- usuário logado que NÃO é administrador
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000b2', true);
+  set local role authenticated;
+  select count(*) into n from public.vagas;
+  reset role;
+  perform teste.chk('F5 logado não-admin não lê nenhuma vaga', n = 0);
+  begin set local role authenticated; insert into public.vagas (id, titulo, modelo) values ('x', 'Hack', 'fixo');
+    perform teste.chk('F6 logado não-admin NÃO cria vaga', false); reset role;
+  exception when others then perform teste.chk('F6 logado não-admin NÃO cria vaga', sqlstate = '42501'); reset role; end;
+
+  -- administrador
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000a1', true);
+  set local role authenticated;
+  select count(*) into n from public.vagas;
+  reset role;
+  perform teste.chk('F7 admin lê todas as vagas (2)', n = 2);
+  begin
+    set local role authenticated;
+    insert into public.vagas (id, titulo, modelo, ativo) values ('v-nova', 'Barbeiro parceiro', 'outro', false);
+    reset role;
+    perform teste.chk('F8 admin cria vaga (modelo outro sem texto é recusado)', false);
+  exception when check_violation then reset role; perform teste.chk('F8 admin cria vaga (modelo outro sem texto é recusado)', true); end;
+  set local role authenticated;
+  insert into public.vagas (id, titulo, modelo, modelo_texto, ativo) values ('v-nova', 'Barbeiro parceiro', 'outro', 'Parceria', false);
+  update public.vagas set ativo = true where id = 'v-nova';
+  reset role;
+  perform teste.chk('F9 admin cria e ativa vaga', (select ativo from public.vagas where id = 'v-nova'));
+  set local role authenticated;
+  delete from public.vagas where id = 'v-nova';
+  reset role;
+  perform teste.chk('F10 admin apaga vaga', not exists (select 1 from public.vagas where id = 'v-nova'));
+end $$;
+do $$
+begin
+  begin insert into public.vagas (id, titulo, modelo) values ('z1', 'Barbeiro', 'invalido');
+    perform teste.chk('F11 modelo inválido é recusado', false);
+  exception when check_violation then perform teste.chk('F11 modelo inválido é recusado', true); end;
+  begin insert into public.vagas (id, titulo, modelo) values ('z2', ' ', 'fixo');
+    perform teste.chk('F12 título vazio é recusado', false);
+  exception when check_violation then perform teste.chk('F12 título vazio é recusado', true); end;
+  begin insert into public.vagas (id, titulo, modelo, descricao) values ('z3', 'Barbeiro', 'fixo', repeat('a', 601));
+    perform teste.chk('F13 descrição enorme é recusada', false);
+  exception when check_violation then perform teste.chk('F13 descrição enorme é recusada', true); end;
+end $$;
+delete from public.vagas;
 \echo === FIM

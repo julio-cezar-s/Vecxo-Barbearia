@@ -69,7 +69,7 @@ async function abrir(opc = {}) {
         }
         const tab = u.match(/\/rest\/v1\/(\w+)\?/);
         if (tab) {
-          if (opc.tabelasFalham) return resposta(500, { message: "boom" });
+          if (opc.tabelasFalham || opc.falhaTabela === tab[1]) return resposta(500, { message: "boom" });
           const dados = (opc.tabelas || {})[tab[1]] ?? TABELAS[tab[1]];
           return resposta(200, dados);
         }
@@ -226,6 +226,44 @@ const cenarios = [
     chk("T15 enviar sem telefone: pede o telefone, não chama o servidor", criacoes(p).length === 0 && /telefone/.test(p.$("erroTelefone").textContent) && !p.$("erroTelefone").hidden);
     await preencher(p, { fone: "+55 69 99273-6701" }); enviar(p); await termina(p);
     chk("T16 +55 é enviado ao servidor só com DDD e número", criacoes(p).length === 1 && criacoes(p)[0].corpo.p_telefone === "69992736701");
+  }],
+  ["Vagas (Trabalhe conosco)", async () => {
+    const WHATS = [{ id: "w1", rotulo: "Julio", tipo: "whatsapp", numero: "5569992736701", exibicao: "(69) 99273-6701", principal: true, ordem: 1 }];
+    const v = (id, titulo, modelo, extra = {}) => ({ id, titulo, modelo, modelo_texto: "", descricao: "", requisitos: "", ativo: true, ordem: 1, ...extra });
+    const cartoes = (p) => [...p.doc.querySelectorAll("#listaVagas .vaga")];
+
+    let p = await abrir({ tabelas: { contatos: WHATS } });
+    chk("V1 sem vagas: seção, menu e rodapé escondidos", p.$("vagas").hidden && p.$("navVagas").hidden && p.$("rodapeVagas").hidden && cartoes(p).length === 0);
+
+    p = await abrir({ tabelas: { contatos: WHATS, vagas: [
+      v("a", "Barbeiro", "cadeira", { requisitos: "Experiência com degradê" }),
+      v("b", "Auxiliar", "comissao"),
+      v("c", "Barbeiro parceiro", "outro", { modelo_texto: "Parceria", descricao: "Combinamos a divisão." }),
+      v("d", "Rascunho antigo", "fixo", { ativo: false })
+    ] } });
+    const txt = (el) => el.textContent;
+    chk("V2 seção, menu e rodapé aparecem com vaga anunciada", !p.$("vagas").hidden && !p.$("navVagas").hidden && !p.$("rodapeVagas").hidden);
+    chk("V3 mostra 3 vagas e ignora a desligada", cartoes(p).length === 3 && !p.$("listaVagas").textContent.includes("Rascunho antigo"));
+    chk("V4 cadeira: nome do modelo e explicação da mensalidade, sem valor", /Aluguel de cadeira/.test(txt(cartoes(p)[0])) && /mensalidade/.test(txt(cartoes(p)[0])) && /a combinar/.test(txt(cartoes(p)[0])) && !/R\$/.test(txt(cartoes(p)[0])));
+    chk("V5 comissão e 'outro' (nome escrito pelo admin + descrição)", /Comissão/.test(txt(cartoes(p)[1])) && /Parceria/.test(txt(cartoes(p)[2])) && /Combinamos a divisão/.test(txt(cartoes(p)[2])));
+    chk("V6 requisitos aparecem em 'O que procuramos'", /O que procuramos: Experiência com degradê/.test(txt(cartoes(p)[0])));
+    const link = cartoes(p)[0].querySelector("a.btn.primary");
+    chk("V7 botão leva ao WhatsApp principal com a vaga na mensagem", link && link.href.startsWith("https://wa.me/5569992736701?text=") && decodeURIComponent(link.href.split("text=")[1]).includes("Barbeiro (Aluguel de cadeira)"));
+
+    p = await abrir({ tabelas: { contatos: [{ ...WHATS[0], principal: false }], vagas: [v("a", "Barbeiro", "fixo")] } });
+    chk("V8 sem WhatsApp principal: botão vira 'Ver contatos' (#contato)", cartoes(p).length === 1 && /Ver contatos/.test(txt(cartoes(p)[0])) && cartoes(p)[0].querySelector("a").getAttribute("href") === "#contato");
+
+    p = await abrir({ tabelas: { contatos: WHATS, vagas: [v("a", "<img src=x onerror=alert(1)>Barbeiro", "comissao", { descricao: "<b>negrito</b>" })] } });
+    chk("V9 texto com HTML vira texto, nunca elemento", cartoes(p).length === 1 && !p.$("listaVagas").querySelector("img, b") && /<img/.test(txt(cartoes(p)[0])));
+
+    p = await abrir({ tabelas: { contatos: WHATS, vagas: [v("a", "Barbeiro", "outro", { modelo_texto: "" })] } });
+    chk("V10 modelo 'outro' sem nome é ignorado e a seção continua escondida", p.$("vagas").hidden && cartoes(p).length === 0);
+
+    p = await abrir({ falhaTabela: "vagas", tabelas: { contatos: WHATS } });
+    chk("V11 consulta de vagas falha: site abre normal (serviços carregam) e seção escondida", p.$("fService").options.length >= 1 && p.$("vagas").hidden && p.errosScript.length === 0);
+
+    p = await abrir({ tabelasFalham: true });
+    chk("V12 banco fora do ar: site abre e seção de vagas escondida", p.$("vagas").hidden && p.errosScript.length === 0);
   }],
   ["Configuração ausente no banco (linha não existe)", async () => {
     const p = await abrir({ tabelas: { configuracao: [] } });

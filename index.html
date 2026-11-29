@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="estilos/secoes/secoes.css">
   <link rel="stylesheet" href="estilos/secoes/servicos.css">
   <link rel="stylesheet" href="estilos/secoes/profissionais.css">
+  <link rel="stylesheet" href="estilos/secoes/vagas.css">
   <link rel="stylesheet" href="estilos/secoes/agendamento.css">
   <link rel="stylesheet" href="estilos/secoes/informacoes.css">
   <link rel="stylesheet" href="estilos/secoes/faq.css">
@@ -48,6 +49,7 @@
       <a href="#agendar">Agendar</a>
       <a href="#horarios">Horários</a>
       <a href="#localizacao">Localização</a>
+      <a href="#vagas" id="navVagas" hidden>Trabalhe conosco</a>
       <a href="#contato">Contato</a>
     </nav>
     <div class="header-actions">
@@ -218,6 +220,19 @@
     </div>
   </section>
 
+  <section id="vagas" hidden>
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Trabalhe conosco</p>
+          <h2>Vagas abertas</h2>
+        </div>
+        <p>Quer atender na Vecxo? Veja as vagas e chame a gente no WhatsApp. Os valores são combinados na conversa.</p>
+      </div>
+      <div class="vagas" id="listaVagas"></div>
+    </div>
+  </section>
+
   <section id="contato" class="band">
     <div class="wrap two">
       <div class="card">
@@ -261,6 +276,7 @@
           <li><a href="#profissionais">Profissionais</a></li>
           <li><a href="#agendar">Agendar horário</a></li>
           <li><a href="#localizacao">Localização</a></li>
+          <li id="rodapeVagas" hidden><a href="#vagas">Trabalhe conosco</a></li>
         </ul>
       </div>
       <div>

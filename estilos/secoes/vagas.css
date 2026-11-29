@@ -1,0 +1,9 @@
+/* Trabalhe conosco */
+.vagas { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1.5rem; }
+.vaga { background: linear-gradient(170deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); border-radius: 6px; padding: 1.8rem 1.6rem 1.6rem; display: flex; flex-direction: column; gap: 1rem; min-width: 0; box-shadow: var(--sombra); }
+.vaga h3 { font-size: 1.45rem; font-weight: 700; letter-spacing: .07em; }
+.vaga .role { margin: 0; color: var(--accent-texto); }
+.vaga p { color: var(--muted); font-size: .94rem; }
+.vaga .vaga-procura strong { color: var(--fg); }
+.vaga .btn { margin-top: auto; align-self: flex-start; }
+@media (hover: hover) { .vaga { transition: border-color .4s ease, box-shadow .4s ease; } .vaga:hover { border-color: var(--line-forte); box-shadow: var(--brilho); } }
