@@ -1,5 +1,5 @@
 /* Topo: preto no tema escuro e marfim no tema claro, com fio dourado */
-.adm-topo { --fg: var(--noir-fg); --muted: var(--noir-muted); --surface: #0f0f12; --line: #2c2718; --line-forte: rgba(212, 175, 55, .5); --accent-texto: var(--gold-claro); color: var(--fg); color-scheme: dark; position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30; background: var(--topo-bg); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.adm-topo { --fg: var(--noir-fg); --muted: var(--noir-muted); --surface: #0f0f12; --line: #2c2718; --line-forte: rgba(212, 175, 55, .5); --accent-texto: var(--gold-claro); color: var(--fg); color-scheme: dark; position: sticky; top: 0; padding-top: env(safe-area-inset-top, 0px); z-index: 30; background: var(--topo-bg); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .adm-topo::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--gold-linha); opacity: .7; }
 .adm-topo-linha { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; min-height: 68px; padding: .5rem max(16px, env(safe-area-inset-right, 0px)) .5rem max(16px, env(safe-area-inset-left, 0px)); max-width: 1140px; margin-inline: auto; }
 .adm-marca { display: flex; align-items: center; gap: .9rem; }

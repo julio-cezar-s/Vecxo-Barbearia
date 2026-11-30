@@ -5,7 +5,7 @@
   --gold-texto: linear-gradient(135deg, #c9a13b 0%, #f6e6a8 50%, #c9a13b 100%);
   color: var(--fg); color-scheme: dark;
 }
-.site-header { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30; background: var(--topo-bg); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.site-header { position: sticky; top: 0; padding-top: env(safe-area-inset-top, 0px); z-index: 30; background: var(--topo-bg); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .site-header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--gold-linha); opacity: .7; }
 .header-row { display: flex; align-items: center; gap: 1rem; min-height: 76px; }
 .brand { display: flex; align-items: center; text-decoration: none; flex: none; }
