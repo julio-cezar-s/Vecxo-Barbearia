@@ -1,0 +1,22 @@
+/* Avaliações dos clientes */
+.pro-nota { margin: .3rem 0 0; font-size: .85rem; color: var(--fg); }
+.estrelas { color: var(--gold-claro, var(--accent-texto)); letter-spacing: .12em; }
+.depoimentos { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 1.5rem; margin-bottom: 1.8rem; }
+.depoimentos:empty { display: none; }
+.depoimento { background: linear-gradient(170deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); border-radius: 6px; padding: 1.5rem; display: flex; flex-direction: column; gap: .8rem; min-width: 0; box-shadow: var(--sombra); }
+.depoimento-texto { color: var(--fg); font-size: .98rem; line-height: 1.6; overflow-wrap: anywhere; }
+.depoimento-autor { margin-top: auto; color: var(--accent-texto); font-weight: 700; font-size: .85rem; }
+.depoimento-autor span { color: var(--muted); font-weight: 500; }
+.avaliar { display: grid; gap: 1.2rem; justify-items: start; }
+.avaliar-form { width: 100%; max-width: 560px; display: grid; gap: 1.1rem; background: linear-gradient(170deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); border-radius: 6px; padding: 1.5rem; box-shadow: var(--sombra); }
+.avaliar-form[hidden] { display: none; }
+.field textarea { width: 100%; padding: .65rem .85rem; border: 1px solid var(--line); border-radius: var(--raio); background: var(--bg); color: var(--fg); font: 500 1rem var(--font-body); resize: vertical; }
+.field textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212, 175, 55, .22); }
+.estrelas-campo { border: 0; padding: 0; margin: 0; min-width: 0; }
+.estrelas-campo legend { padding: 0; margin-bottom: .4rem; font-weight: 700; font-size: .7rem; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-texto); }
+.estrelas-escolha { display: flex; gap: .2rem; }
+.estrela { width: 48px; height: 48px; display: grid; place-items: center; background: transparent; border: 0; border-radius: 6px; color: var(--muted); font-size: 2rem; line-height: 1; cursor: pointer; }
+.estrela.marcada { color: var(--gold-claro, var(--accent-texto)); }
+.estrela:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.avaliar-ok { color: var(--ok, var(--accent-texto)); font-weight: 700; }
+@media (hover: hover) { .depoimento { transition: border-color .4s ease; } .depoimento:hover { border-color: var(--line-forte); } .estrela:hover { color: var(--gold-claro, var(--accent-texto)); } }

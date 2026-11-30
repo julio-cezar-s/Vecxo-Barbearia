@@ -37,6 +37,7 @@
   <link rel="stylesheet" href="estilos/secoes/secoes.css">
   <link rel="stylesheet" href="estilos/secoes/servicos.css">
   <link rel="stylesheet" href="estilos/secoes/profissionais.css">
+  <link rel="stylesheet" href="estilos/secoes/avaliacoes.css">
   <link rel="stylesheet" href="estilos/secoes/vagas.css">
   <link rel="stylesheet" href="estilos/secoes/agendamento.css">
   <link rel="stylesheet" href="estilos/secoes/informacoes.css">
@@ -230,6 +231,46 @@
     </div>
   </section>
 
+  <section id="avaliacoes" class="band" hidden>
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Avaliações</p>
+          <h2>O que dizem os clientes</h2>
+        </div>
+        <p>Só quem já foi atendido pode avaliar. As avaliações aparecem aqui depois de aprovadas pela barbearia.</p>
+      </div>
+      <div class="depoimentos" id="listaDepoimentos"></div>
+      <p class="note" id="semDepoimentos" hidden>Ainda não há avaliações publicadas. Foi atendido por aqui? Conte como foi.</p>
+      <div class="avaliar">
+        <button class="btn" type="button" id="abrirAvaliar" aria-expanded="false" aria-controls="formAvaliar">Avaliar meu atendimento</button>
+        <form id="formAvaliar" class="avaliar-form" novalidate hidden>
+          <div class="field full">
+            <label for="avTel">Telefone usado no agendamento</label>
+            <input type="tel" id="avTel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="DDD + número" aria-describedby="avErroTel">
+            <p class="campo-erro" id="avErroTel" role="alert" hidden></p>
+          </div>
+          <fieldset class="estrelas-campo" id="avBarbeiro">
+            <legend>Nota para o barbeiro</legend>
+            <div class="estrelas-escolha" role="radiogroup" aria-label="Nota para o barbeiro"></div>
+          </fieldset>
+          <fieldset class="estrelas-campo" id="avServico">
+            <legend>Nota para o serviço</legend>
+            <div class="estrelas-escolha" role="radiogroup" aria-label="Nota para o serviço"></div>
+          </fieldset>
+          <div class="field full">
+            <label for="avComentario">Comentário (opcional)</label>
+            <textarea id="avComentario" rows="3" maxlength="300" placeholder="Conte como foi seu atendimento"></textarea>
+            <p class="hint">Sem links nem telefones. Aparece só o seu primeiro nome.</p>
+          </div>
+          <p class="campo-erro" id="avErro" role="alert" hidden></p>
+          <p class="avaliar-ok" id="avOk" role="status" hidden></p>
+          <button class="btn primary" type="submit" id="avEnviar">Enviar avaliação</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
   <section id="vagas" hidden>
     <div class="wrap">
       <div class="section-head">
@@ -286,6 +327,7 @@
           <li><a href="#profissionais">Profissionais</a></li>
           <li><a href="#agendar">Agendar horário</a></li>
           <li><a href="#localizacao">Localização</a></li>
+          <li id="rodapeAvaliacoes" hidden><a href="#avaliacoes">Avaliações</a></li>
           <li id="rodapeVagas" hidden><a href="#vagas">Trabalhe conosco</a></li>
         </ul>
       </div>

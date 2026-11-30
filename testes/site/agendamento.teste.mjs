@@ -61,6 +61,11 @@ async function abrir(opc = {}) {
           chamadas.push({ nome: rpc[1], corpo, t: Date.now() });
           if (rpc[1] === "horarios_ocupados") return resposta(200, opc.ocupados ? opc.ocupados(corpo) : []);
           if (rpc[1] === "iniciar_agendamento") return resposta(200, JSON.stringify("ficha-" + ++nFicha));
+          if (rpc[1] === "enviar_avaliacao") {
+            const r = opc.avaliar ? await opc.avaliar(corpo) : { status: 200, corpo: { ok: true } };
+            if (r === "REDE") throw new TypeError("Failed to fetch");
+            return resposta(r.status, r.corpo);
+          }
           if (rpc[1] === "criar_agendamento") {
             const n = chamadas.filter((c) => c.nome === "criar_agendamento").length;
             const r = opc.criar ? await opc.criar(corpo, n) : { status: 200, corpo: { ok: true, id: "abc" } };
@@ -319,6 +324,52 @@ const cenarios = [
   ["Banco fora do ar na abertura", async () => {
     const p = await abrir({ tabelasFalham: true });
     chk("S31 sem banco, usa dados do configuracao.js e a página monta", p.$("fService").options.length >= 1);
+  }],
+  ["Avaliações", async () => {
+    const APROV = [
+      { barbeiro_id: "julio-cezar", servico_id: "corte", nome: "João", nota_barbeiro: 5, nota_servico: 4, comentario: "Corte perfeito <b>x</b>", criado_em: "2026-11-01T10:00:00Z" },
+      { barbeiro_id: "julio-cezar", servico_id: "corte", nome: "Pedro", nota_barbeiro: 4, nota_servico: 5, comentario: "", criado_em: "2026-11-02T10:00:00Z" }
+    ];
+    const pronto = (p) => esperar(() => p.win.Navalha.avaliacoes !== undefined || p.$("avaliacoes"), 3000).then(() => dormir(150));
+    const ev = (p, el, t) => el.dispatchEvent(new p.win.Event(t, { bubbles: true }));
+    const form = async (p, fone, nb, ns, com = "") => {
+      p.$("abrirAvaliar").click();
+      p.$("avTel").value = fone; ev(p, p.$("avTel"), "input");
+      if (nb) p.$("avBarbeiro").querySelectorAll(".estrela")[nb - 1].click();
+      if (ns) p.$("avServico").querySelectorAll(".estrela")[ns - 1].click();
+      p.$("avComentario").value = com;
+      p.$("formAvaliar").dispatchEvent(new p.win.Event("submit", { cancelable: true, bubbles: true }));
+      await dormir(200);
+    };
+    const sem = await abrir(); await pronto(sem);
+    chk("S34 sem a tabela de avaliações, a seção fica escondida", sem.$("avaliacoes").hidden === true && sem.errosScript.length === 0, sem.errosScript.join("|"));
+    const falha = await abrir({ falhaTabela: "avaliacoes" }); await pronto(falha);
+    chk("S35 consulta de avaliações falhando não derruba o site", falha.$("avaliacoes").hidden === true && falha.$("fService").options.length >= 1);
+
+    const p = await abrir({ tabelas: { avaliacoes: APROV } }); await pronto(p);
+    chk("S36 com avaliações aprovadas a seção aparece e o link do rodapé também", !p.$("avaliacoes").hidden && !p.$("rodapeAvaliacoes").hidden);
+    chk("S37 só avaliações com comentário viram depoimento", p.doc.querySelectorAll(".depoimento").length === 1);
+    chk("S38 comentário é mostrado como texto (sem HTML)", p.doc.querySelector(".depoimento-texto").textContent.includes("<b>x</b>") && !p.doc.querySelector(".depoimento b"));
+    const nota = p.doc.querySelector(".pro-nota");
+    chk("S39 média do barbeiro aparece no cartão (4,5 · 2 avaliações)", nota && nota.textContent.includes("4,5") && nota.textContent.includes("2 avaliações"), nota && nota.textContent);
+    chk("S40 barbeiro sem avaliação não mostra média", p.doc.querySelectorAll(".pro-nota").length === 1);
+
+    await form(p, "123", 5, 5);
+    chk("S41 telefone inválido: mensagem vermelha e nada é enviado", !p.$("avErroTel").hidden && p.chamadas.filter((c) => c.nome === "enviar_avaliacao").length === 0);
+    const q = await abrir({ tabelas: { avaliacoes: APROV } }); await pronto(q);
+    await form(q, "(69) 99273-6701", 0, 0);
+    chk("S42 sem notas: pede as notas e não envia", !q.$("avErro").hidden && q.chamadas.filter((c) => c.nome === "enviar_avaliacao").length === 0);
+    await form(p, "(69) 99273-6701", 5, 4, "Muito bom");
+    const env = p.chamadas.filter((c) => c.nome === "enviar_avaliacao");
+    chk("S43 envio correto chama o banco com dígitos e notas", env.length === 1 && env[0].corpo.p_telefone === "69992736701" && env[0].corpo.p_nota_barbeiro === 5 && env[0].corpo.p_nota_servico === 4 && env[0].corpo.p_comentario === "Muito bom", JSON.stringify(env[0] && env[0].corpo));
+    chk("S44 sucesso mostra agradecimento e limpa o formulário", !p.$("avOk").hidden && p.$("avComentario").value === "" && !p.$("avEnviar").disabled);
+
+    const r = await abrir({ tabelas: { avaliacoes: APROV }, avaliar: () => ({ status: 200, corpo: { ok: false, codigo: "sem_atendimento", mensagem: "Não encontramos um atendimento concluído com esse telefone." } }) }); await pronto(r);
+    await form(r, "(69) 99273-6701", 5, 5);
+    chk("S45 recusa do servidor mostra a mensagem dele", r.$("avErro").textContent.startsWith("Não encontramos"));
+    const rd = await abrir({ tabelas: { avaliacoes: APROV }, avaliar: () => "REDE" }); await pronto(rd);
+    await form(rd, "(69) 99273-6701", 5, 5);
+    chk("S46 falha de rede mostra mensagem genérica, sem detalhe técnico", rd.$("avErro").textContent.length > 0 && !RAW.test(rd.$("avErro").textContent) && !rd.$("avEnviar").disabled, rd.$("avErro").textContent);
   }],
   ["Data de 'hoje' no fuso da barbearia", async () => {
     // 2026-12-01 02:30 UTC = 2026-11-30 22:30 em Porto Velho; o aparelho está em Tóquio (já dia 01/12 11:30)
