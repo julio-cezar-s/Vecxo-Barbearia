@@ -41,6 +41,14 @@
     raiz.setAttribute("data-tela", rota);
   }
 
+  /* Sobe na hora (o CSS do site rola suave, o que deixaria a tela parada no meio do caminho). */
+  function irAoTopo() {
+    var estilo = raiz.style, antigo = estilo.scrollBehavior;
+    estilo.scrollBehavior = "auto";
+    window.scrollTo(0, 0);
+    estilo.scrollBehavior = antigo;
+  }
+
   function atualizar(rolar) {
     var rota = rotaDoEndereco();
     /* Cartão de algo que não existe (ex.: vagas sem nenhuma anunciada): volta ao início. */
@@ -56,9 +64,12 @@
     var mudou = rota !== ultima;
     mostrar(rota);
     if (mudou && rolar !== false) {
-      window.scrollTo(0, 0);
+      irAoTopo();
       var alvo = rota === "inicio" ? null : document.querySelector("#" + ROTAS[rota][0] + " h2");
       if (alvo) { alvo.setAttribute("tabindex", "-1"); try { alvo.focus({ preventScroll: true }); } catch (e) { /* sem foco */ } }
+      /* WebViews antigos ignoram preventScroll e rolam até o título, escondendo o botão Voltar: volta ao topo de novo. */
+      irAoTopo();
+      setTimeout(irAoTopo, 60);
     }
     ultima = rota;
   }
@@ -78,6 +89,15 @@
       else location.hash = "#/";
     });
   }
+
+  /* A barra "Voltar" fica fixa logo abaixo do cabeçalho: mede a altura real dele (muda no celular e no computador). */
+  function medirCabecalho() {
+    var cab = document.querySelector(".site-header");
+    if (cab) raiz.style.setProperty("--altura-topo", cab.offsetHeight + "px");
+  }
+  window.addEventListener("resize", medirCabecalho);
+  window.addEventListener("load", medirCabecalho);
+  medirCabecalho();
 
   N.telas = {
     ir: function (rota) { location.hash = "#/" + rota; },
