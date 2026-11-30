@@ -328,4 +328,95 @@ begin
   exception when check_violation then perform teste.chk('F13 descrição enorme é recusada', true); end;
 end $$;
 delete from public.vagas;
+
+\echo === G · avaliações
+create or replace function teste.av(ip int, tel text, nb int, ns int, com text default '') returns jsonb language plpgsql as $$
+declare r jsonb;
+begin
+  perform set_config('request.headers', json_build_object('cf-connecting-ip', '10.1.0.' || ip)::text, true);
+  set local role anon;
+  r := public.enviar_avaliacao(tel, nb, ns, com);
+  reset role;
+  return r;
+end $$;
+create or replace function teste.limpar_av() returns void language plpgsql as $$
+begin delete from public.avaliacoes; delete from public.tentativas_avaliacao; delete from public.agendamentos; end $$;
+
+do $$
+declare r jsonb; v_id uuid; b text; s text;
+begin
+  perform teste.limpar_av();
+  select id into b from public.barbeiros limit 1; select id into s from public.servicos limit 1;
+  insert into public.agendamentos (servico_id, barbeiro_id, inicio, fim, nome, telefone, status)
+    values (s, b, now() - interval '2 days', now() - interval '2 days' + interval '30 min', 'joão da silva', '69992345678', 'concluido') returning id into v_id;
+  insert into public.agendamentos (servico_id, barbeiro_id, inicio, fim, nome, telefone, status)
+    values (s, b, now() - interval '1 days', now() - interval '1 days' + interval '30 min', 'Maria', '69991112223', 'confirmado');
+
+  r := teste.av(1, '69992345678', 0, 5);
+  perform teste.chk('G1 nota fora de 1-5 é recusada', r ->> 'ok' = 'false');
+  r := teste.av(1, '69992345678', 5, 5, 'chama no zap 69 99999-1111');
+  perform teste.chk('G2 comentário com telefone é recusado', r ->> 'ok' = 'false');
+  r := teste.av(1, '69992345678', 5, 5, 'veja www.site.com');
+  perform teste.chk('G3 comentário com link é recusado', r ->> 'ok' = 'false');
+  r := teste.av(1, '123', 5, 5);
+  perform teste.chk('G4 telefone inválido é recusado', r ->> 'ok' = 'false');
+  r := teste.av(1, '69991112223', 5, 5);
+  perform teste.chk('G5 atendimento não concluído não avalia', r ->> 'ok' = 'false' and r ->> 'codigo' = 'sem_atendimento');
+  r := teste.av(1, '69988887777', 5, 5);
+  perform teste.chk('G6 telefone sem atendimento não avalia', r ->> 'ok' = 'false');
+  r := teste.av(1, '69992345678', 5, 4, 'Excelente corte!');
+  perform teste.chk('G7 atendimento concluído avalia', r ->> 'ok' = 'true');
+  perform teste.chk('G8 nasce pendente, só primeiro nome', (select status = 'pendente' and nome = 'João' and nota_barbeiro = 5 and nota_servico = 4 and agendamento_id = v_id from public.avaliacoes));
+  r := teste.av(1, '69992345678', 5, 5);
+  perform teste.chk('G9 segunda avaliação do mesmo atendimento é recusada', r ->> 'ok' = 'false' and r ->> 'codigo' = 'ja_avaliou');
+end $$;
+do $$
+declare n int;
+begin
+  set local role anon;
+  select count(*) into n from public.avaliacoes;
+  reset role;
+  perform teste.chk('G10 visitante não vê avaliação pendente', n = 0);
+  update public.avaliacoes set status = 'aprovada';
+  set local role anon;
+  select count(*) into n from public.avaliacoes;
+  reset role;
+  perform teste.chk('G11 visitante vê avaliação aprovada', n = 1);
+  begin
+    set local role anon; perform agendamento_id from public.avaliacoes; reset role;
+    perform teste.chk('G12 visitante não lê agendamento_id', false);
+  exception when insufficient_privilege then reset role; perform teste.chk('G12 visitante não lê agendamento_id', true); end;
+  begin
+    set local role anon; insert into public.avaliacoes (agendamento_id, barbeiro_id, servico_id, nome, nota_barbeiro, nota_servico) select id, barbeiro_id, servico_id, 'X1', 5, 5 from public.agendamentos limit 1; reset role;
+    perform teste.chk('G13 visitante não insere direto', false);
+  exception when insufficient_privilege then reset role; perform teste.chk('G13 visitante não insere direto', true); end;
+  begin
+    set local role anon; update public.avaliacoes set status = 'aprovada'; reset role;
+    perform teste.chk('G14 visitante não altera', false);
+  exception when insufficient_privilege then reset role; perform teste.chk('G14 visitante não altera', true); end;
+  begin
+    set local role anon; perform tel_hash from public.tentativas_avaliacao; reset role;
+    perform teste.chk('G15 visitante não lê tentativas', false);
+  exception when insufficient_privilege then reset role; perform teste.chk('G15 visitante não lê tentativas', true); end;
+end $$;
+do $$
+declare r jsonb; i int; ok_ int := 0; b text; s text;
+begin
+  perform teste.limpar_av();
+  select id into b from public.barbeiros limit 1; select id into s from public.servicos limit 1;
+  for i in 1..8 loop
+    r := teste.av(2, '6999000000' || i, 5, 5);
+  end loop;
+  for i in 1..30 loop
+    r := teste.av(3, '6998' || lpad(i::text, 7, '1'), 5, 5);
+    if r ->> 'codigo' = 'limite' then ok_ := ok_ + 1; end if;
+  end loop;
+  perform teste.chk('G16 muitas tentativas do mesmo visitante são bloqueadas', ok_ > 0);
+  delete from public.tentativas_avaliacao;
+  insert into public.agendamentos (servico_id, barbeiro_id, inicio, fim, nome, telefone, status)
+    values (s, b, now() - interval '90 days', now() - interval '90 days' + interval '30 min', 'Antigo', '69992345678', 'concluido');
+  r := teste.av(4, '69992345678', 5, 5);
+  perform teste.chk('G17 atendimento com mais de 60 dias não avalia', r ->> 'ok' = 'false');
+end $$;
+select teste.limpar_av();
 \echo === FIM

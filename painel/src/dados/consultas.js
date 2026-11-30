@@ -161,3 +161,24 @@ export async function mudarStatus(id, status) {
 export async function excluirAgendamento(id) {
   checar(await supabase.from("agendamentos").delete().eq("id", id));
 }
+
+/* ---------- Avaliações dos clientes ---------- */
+
+export async function listarAvaliacoes() {
+  const r = await supabase
+    .from("avaliacoes")
+    .select("id, criado_em, nome, nota_barbeiro, nota_servico, comentario, status, servicos:servico_id(nome), barbeiros:barbeiro_id(nome)")
+    .order("criado_em", { ascending: false })
+    .limit(300);
+  /* Sem a tabela (SQL 08 ainda não rodado), o painel avisa em vez de quebrar. */
+  if (r.error) return { ok: false, linhas: [] };
+  return { ok: true, linhas: r.data || [] };
+}
+
+export async function mudarStatusAvaliacao(id, status) {
+  checar(await supabase.from("avaliacoes").update({ status }).eq("id", id));
+}
+
+export async function excluirAvaliacao(id) {
+  checar(await supabase.from("avaliacoes").delete().eq("id", id));
+}
