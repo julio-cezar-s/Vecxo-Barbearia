@@ -39,6 +39,7 @@
   <link rel="stylesheet" href="estilos/secoes/profissionais.css">
   <link rel="stylesheet" href="estilos/secoes/avaliacoes.css">
   <link rel="stylesheet" href="estilos/secoes/telas.css">
+  <link rel="stylesheet" href="estilos/secoes/termos.css">
   <link rel="stylesheet" href="estilos/secoes/vagas.css">
   <link rel="stylesheet" href="estilos/secoes/agendamento.css">
   <link rel="stylesheet" href="estilos/secoes/informacoes.css">
@@ -222,6 +223,13 @@
             <input type="tel" id="fPhone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="DDD + número" aria-describedby="erroTelefone">
             <p class="campo-erro" id="erroTelefone" role="alert" hidden></p>
           </div>
+          <div class="field full" id="campoAceite" hidden>
+            <label class="aceite" for="fAceite">
+              <input type="checkbox" id="fAceite" aria-describedby="erroAceite">
+              <span>Li e aceito os <a href="#/termos">Termos de uso e a Política de privacidade</a>.</span>
+            </label>
+            <p class="campo-erro" id="erroAceite" role="alert" hidden></p>
+          </div>
           <div class="hp" aria-hidden="true">
             <label for="fSite">Não preencha este campo</label>
             <input type="text" id="fSite" tabindex="-1" autocomplete="off">
@@ -331,6 +339,52 @@
     </div>
   </section>
 
+  <section id="termos" class="tela band" data-tela="termos">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Transparência</p>
+          <h2>Termos de uso e privacidade</h2>
+        </div>
+        <p>Última atualização: 30 de novembro de 2026.</p>
+      </div>
+      <div class="documento">
+        <h3>Parte 1 · Termos de uso</h3>
+        <ol>
+          <li><strong>Sobre o site.</strong> Este site é da Vecxo Barbearia, em Cacoal, Rondônia. Ele mostra serviços, preços e profissionais e permite pedir um horário. Ao usar o site, você concorda com estes termos.</li>
+          <li><strong>Pedido de horário.</strong> O que você envia pelo site é um <em>pedido</em>. O horário só vale depois da confirmação da barbearia, que entra em contato pelo WhatsApp. Informe seu nome e telefone verdadeiros. Preços, horários e duração são os informados no site e podem mudar; vale o que for confirmado no atendimento.</li>
+          <li><strong>Cancelamento, remarcação e atraso.</strong> Se não puder comparecer, avise a barbearia pelo WhatsApp com pelo menos <strong>2 horas de antecedência</strong>. Há tolerância de <strong>10 minutos</strong> de atraso; passando disso, o horário pode ser remarcado ou encaixado conforme a agenda do dia. Faltas repetidas sem aviso podem levar a barbearia a recusar novos pedidos feitos pelo mesmo telefone.</li>
+          <li><strong>Avaliações.</strong> Só quem teve um atendimento concluído pode avaliar, uma vez por atendimento. A avaliação só aparece no site depois de aprovada pela barbearia, e aparece apenas com o seu primeiro nome. Não são aceitos links, e-mails ou telefones no comentário. A barbearia pode ocultar ou apagar avaliações ofensivas, falsas ou fora do assunto.</li>
+          <li><strong>Uso correto.</strong> Não use dados de outra pessoa sem autorização, não use robôs ou programas automáticos, não tente burlar os limites de segurança nem acessar áreas administrativas. Tentativas em excesso podem ser bloqueadas por um tempo.</li>
+          <li><strong>Disponibilidade.</strong> O site é oferecido como está e pode ficar fora do ar por manutenção ou por falha de internet ou de serviços de terceiros. Se algo não funcionar, fale com a barbearia pelo WhatsApp.</li>
+          <li><strong>Conteúdo.</strong> A marca, os textos e as imagens do site pertencem à barbearia. As fotos dos profissionais são usadas com autorização deles.</li>
+          <li><strong>Mudanças.</strong> Estes termos podem ser atualizados. Vale a versão publicada aqui, com a data no topo.</li>
+          <li><strong>Lei e foro.</strong> Aplica-se a lei brasileira. Em caso de problema, procure primeiro a barbearia. O foro é o da comarca de Cacoal, Rondônia, sem prejudicar os direitos do consumidor.</li>
+        </ol>
+
+        <h3>Parte 2 · Privacidade (LGPD)</h3>
+        <ol>
+          <li><strong>Quem cuida dos dados.</strong> A Vecxo Barbearia, em Cacoal, Rondônia. Para falar sobre seus dados, use os contatos da página <a href="#/contato">Contato</a>.</li>
+          <li><strong>Quais dados coletamos.</strong>
+            <ul>
+              <li><em>No pedido de horário:</em> nome, telefone, serviço, profissional, data e hora.</li>
+              <li><em>Na avaliação:</em> as notas, o comentário (opcional) e o primeiro nome do seu agendamento.</li>
+              <li><em>Para segurança:</em> códigos irreversíveis do seu endereço de internet e do seu telefone, usados só para limitar tentativas em excesso e barrar spam. Eles são apagados em poucos dias.</li>
+              <li><em>No seu aparelho:</em> o tema claro ou escuro escolhido e uma cópia dos serviços e preços, para o site abrir mais rápido. O site não usa cookies de publicidade nem ferramentas de rastreamento.</li>
+            </ul>
+          </li>
+          <li><strong>Para que usamos.</strong> Para confirmar e organizar atendimentos, falar com você sobre o horário, proteger o site contra abuso e publicar avaliações aprovadas. Não usamos seus dados para outra finalidade.</li>
+          <li><strong>Com quem compartilhamos.</strong> Não vendemos nem cedemos seus dados. Usamos serviços de terceiros para o site funcionar: o <strong>Supabase</strong> (banco de dados, com servidores nos Estados Unidos) e a <strong>Cloudflare</strong> (hospedagem do site). Avaliações aprovadas mostram publicamente o seu primeiro nome.</li>
+          <li><strong>Por quanto tempo.</strong> Os dados do agendamento ficam pelo tempo necessário ao atendimento e ao histórico da barbearia. Você pode pedir a exclusão a qualquer momento. Os códigos de segurança duram poucos dias.</li>
+          <li><strong>Seus direitos.</strong> Você pode pedir para confirmar se tratamos seus dados, acessar, corrigir, apagar, saber com quem foram compartilhados e retirar o consentimento. Basta pedir à barbearia pelos contatos da página <a href="#/contato">Contato</a>.</li>
+          <li><strong>Crianças e adolescentes.</strong> Pedidos de horário para menores de 18 anos devem ser feitos pelo pai, pela mãe ou por um responsável.</li>
+          <li><strong>Segurança.</strong> O acesso aos dados é restrito à administração da barbearia e protegido por senha. Nenhum sistema é totalmente imune a falhas, mas tomamos cuidado para reduzir os riscos.</li>
+          <li><strong>Mudanças.</strong> Esta política pode ser atualizada. A data da última atualização está no topo desta página.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
   <section id="vagas" class="tela" data-tela="vagas" hidden>
     <div class="wrap">
       <div class="section-head">
@@ -389,6 +443,7 @@
           <li><a href="#/onde">Horários e localização</a></li>
           <li id="rodapeAvaliacoes" hidden><a href="#/avaliacoes">Avaliações</a></li>
           <li id="rodapeVagas" hidden><a href="#/vagas">Trabalhe conosco</a></li>
+          <li><a href="#/termos">Termos de uso e privacidade</a></li>
         </ul>
       </div>
       <div>
@@ -400,7 +455,7 @@
         </ul>
       </div>
     </div>
-    <p class="legal">© 2026 Vecxo Barbearia. Todos os direitos reservados.</p>
+    <p class="legal">© 2026 Vecxo Barbearia. Todos os direitos reservados. · <a href="#/termos">Termos de uso e privacidade</a></p>
   </div>
 </footer>
 

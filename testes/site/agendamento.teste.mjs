@@ -90,7 +90,7 @@ async function abrir(opc = {}) {
 }
 
 /* Preenche o formulário como um cliente. */
-async function preencher(p, { nome = "Maria Silva", fone = "(69) 99273-6701", dia = proximoDiaUtil(), barbeiro = "qualquer", isca = "" } = {}) {
+async function preencher(p, { nome = "Maria Silva", fone = "(69) 99273-6701", dia = proximoDiaUtil(), barbeiro = "qualquer", isca = "", aceite = true } = {}) {
   const ev = (el, t) => el.dispatchEvent(new p.win.Event(t, { bubbles: true }));
   p.$("fService").value = "corte"; ev(p.$("fService"), "change");
   p.$("fBarber").value = barbeiro; ev(p.$("fBarber"), "change");
@@ -99,6 +99,7 @@ async function preencher(p, { nome = "Maria Silva", fone = "(69) 99273-6701", di
   p.$("fTime").value = p.$("fTime").options[1].value; ev(p.$("fTime"), "change");
   p.$("fName").value = nome; p.$("fPhone").value = fone; p.$("fSite").value = isca;
   ev(p.$("fName"), "input"); ev(p.$("fPhone"), "input");
+  p.$("fAceite").checked = aceite;
 }
 const enviar = (p) => p.$("bookForm").dispatchEvent(new p.win.Event("submit", { cancelable: true, bubbles: true }));
 async function esperar(cond, ms = 15000) { const t = Date.now(); while (Date.now() - t < ms) { if (cond()) return true; await dormir(30); } return false; }
@@ -388,9 +389,9 @@ const cenarios = [
     chk("S52 Horários e localização abre as duas seções juntas", ativa(p, "horarios") && ativa(p, "localizacao") && !ativa(p, "servicos"));
     await irPara(p, "#horarios");
     chk("S53 link antigo (#horarios) leva à tela nova e vira #/onde", tela(p) === "onde" && p.win.location.hash === "#/onde", p.win.location.hash);
-    await irPara(p, "#/vagas");
+    await irPara(p, "#/vagas"); await esperar(() => tela(p) === "inicio", 2000);
     chk("S54 tela sem conteúdo (vagas) volta ao início", tela(p) === "inicio");
-    await irPara(p, "#/inventada");
+    await irPara(p, "#/inventada"); await esperar(() => tela(p) === "inicio", 2000);
     chk("S55 endereço inválido cai no início", tela(p) === "inicio");
     p.win.Navalha.agendamento.escolher("corte", "cayna"); await dormir(120);
     chk("S56 botão Agendar de serviço/profissional leva à tela de agendamento com a escolha", tela(p) === "agendar" && p.$("fService").value === "corte" && p.$("fBarber").value === "cayna");
@@ -429,6 +430,23 @@ const cenarios = [
     const h = await abrir({ tabelas: { barbeiros: B("https://exemplo.com/fotos/a.jpg") } }); await pronto(h);
     chk("S68 endereço https é aceito", !!h.doc.querySelector("#team .avatar img"));
     chk("S69 sem erros de script", p.errosScript.length === 0 && h.errosScript.length === 0, p.errosScript.join("|"));
+  }],
+  ["Termos de uso e aceite", async () => {
+    const pronto = async (p) => { await esperar(() => p.win.Navalha.telas, 3000); await dormir(250); };
+    const p = await abrir(); await pronto(p);
+    chk("S70 caixinha de aceite aparece com o banco ligado, com link para os termos", p.$("campoAceite").hidden === false && p.$("campoAceite").querySelector('a[href="#/termos"]'));
+    await preencher(p, { aceite: false }); enviar(p); await dormir(300);
+    chk("S71 sem aceitar os termos o pedido não é enviado e aparece o aviso", criacoes(p).length === 0 && !p.$("erroAceite").hidden && /termos/i.test(p.$("erroAceite").textContent), p.$("erroAceite").textContent);
+    p.$("fAceite").checked = true; p.$("fAceite").dispatchEvent(new p.win.Event("change", { bubbles: true }));
+    chk("S72 marcar a caixinha some com o aviso", p.$("erroAceite").hidden === true);
+    enviar(p); await termina(p);
+    chk("S73 aceitando os termos o pedido é enviado", criacoes(p).length === 1);
+    p.win.location.hash = "#/termos"; await dormir(150);
+    chk("S74 #/termos abre a tela de termos e privacidade", p.doc.documentElement.getAttribute("data-tela") === "termos" && p.$("termos").classList.contains("tela-ativa") && p.$("termos").textContent.includes("Privacidade"));
+    chk("S75 termos explicam cancelamento com 2 horas de antecedência", /2 horas de antecedência/.test(p.$("termos").textContent));
+    chk("S76 rodapé tem link para os termos", p.doc.querySelectorAll('.site-footer a[href="#/termos"]').length >= 1);
+    p.win.location.hash = "#termos"; await dormir(150);
+    chk("S77 sem erros de script", p.errosScript.length === 0, p.errosScript.join("|"));
   }],
   ["Data de 'hoje' no fuso da barbearia", async () => {
     // 2026-12-01 02:30 UTC = 2026-11-30 22:30 em Porto Velho; o aparelho está em Tóquio (já dia 01/12 11:30)

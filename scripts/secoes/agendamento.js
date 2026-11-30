@@ -338,6 +338,7 @@
     var telefone = conferirTelefone(true);
     if (!telefone.ok) { campoTelefone.focus(); return; }
     var fone = telefone.digitos;
+    if (!$("fAceite").checked) { mostrarErroAceite("Marque que leu e aceita os termos para agendar."); $("fAceite").focus(); return; }
 
     var dia = campoData.value;
     var hora = campoHora.value;
@@ -376,9 +377,17 @@
     });
   });
 
+  function mostrarErroAceite(texto) {
+    var el = $("erroAceite");
+    el.textContent = texto || "";
+    el.hidden = !texto;
+  }
+
   /* Com o banco ligado, o botão principal grava o agendamento e o WhatsApp vira opção de aviso. */
   if (usaBanco) {
     $("campoTelefone").hidden = false;
+    $("campoAceite").hidden = false;
+    $("fAceite").addEventListener("change", function () { mostrarErroAceite(""); });
     botaoAgendar.hidden = false;
     var waBtn = $("waBtn");
     waBtn.classList.remove("primary");
