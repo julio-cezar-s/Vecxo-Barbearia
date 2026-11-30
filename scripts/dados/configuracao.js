@@ -27,7 +27,7 @@ Navalha.config = {
    Para a recepção ou outro número oficial, acrescente uma linha igual às abaixo. */
 Navalha.contatos = [
   { rotulo: "Julio Cezar", tipo: "whatsapp", numero: "5569992736701", exibicao: "(69) 99273-6701", principal: false },
-  { rotulo: "Caynã Alves", tipo: "whatsapp", numero: "556984159277", exibicao: "(69) 8415-9277", principal: false }
+  { rotulo: "Alves", tipo: "whatsapp", numero: "556984159277", exibicao: "(69) 8415-9277", principal: false }
 ];
 
 /* Horário de funcionamento por dia da semana (0 = domingo ... 6 = sábado).
@@ -60,5 +60,5 @@ Navalha.servicos = [
 
 Navalha.barbeiros = [
   { id: "julio-cezar", nome: "Julio Cezar", funcao: "Barbeiro", bio: "Atendimento com hora marcada e cuidado em cada detalhe, do corte ao acabamento.", especialidades: ["Corte", "Barba"], dias: "Seg a sáb", foto: "imagens/barbeiros/julio-cezar.webp" },
-  { id: "cayna", nome: "Caynã Alves", funcao: "Barbeiro", bio: "Atendimento com hora marcada e cuidado em cada detalhe, do corte ao acabamento.", especialidades: ["Corte", "Barba"], dias: "Seg a sáb" }
+  { id: "cayna", nome: "Alves", funcao: "Barbeiro", bio: "Atendimento com hora marcada e cuidado em cada detalhe, do corte ao acabamento.", especialidades: ["Corte", "Barba"], dias: "Seg a sáb", foto: "imagens/barbeiros/cayna.webp" }
 ];

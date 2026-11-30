@@ -13,7 +13,7 @@ on conflict (id) do nothing;
 insert into public.contatos (rotulo, tipo, numero, exibicao, principal, ordem)
 select v.* from (values
   ('Julio Cezar', 'whatsapp', '5569992736701', '(69) 99273-6701', false, 1),
-  ('Caynã Alves', 'whatsapp', '556984159277',  '(69) 8415-9277',  false, 2)
+  ('Alves',       'whatsapp', '556984159277',  '(69) 8415-9277',  false, 2)
 ) as v(rotulo, tipo, numero, exibicao, principal, ordem)
 where not exists (select 1 from public.contatos c where c.numero = v.numero);
 
@@ -38,5 +38,5 @@ on conflict (id) do nothing;
 
 insert into public.barbeiros (id, nome, funcao, bio, especialidades, dias, ordem) values
   ('julio-cezar', 'Julio Cezar', 'Barbeiro', 'Atendimento com hora marcada e cuidado em cada detalhe, do corte ao acabamento.', array['Corte','Barba'], 'Seg a sáb', 1),
-  ('cayna',       'Caynã Alves', 'Barbeiro', 'Atendimento com hora marcada e cuidado em cada detalhe, do corte ao acabamento.', array['Corte','Barba'], 'Seg a sáb', 2)
+  ('cayna',       'Alves',       'Barbeiro', 'Atendimento com hora marcada e cuidado em cada detalhe, do corte ao acabamento.', array['Corte','Barba'], 'Seg a sáb', 2)
 on conflict (id) do nothing;
