@@ -390,6 +390,7 @@ const cenarios = [
     chk("S52b horário de funcionamento desligado: cartão do topo, cartão Funcionamento e localização escondidos", p.doc.querySelector(".hero-card").hidden === true && p.$("hoursTable").closest(".card").hidden === true && p.$("localizacao").hidden === true);
     chk("S52c rodapé não mostra horário de funcionamento", !/\d\s?h|fechad|Seg a/i.test(p.$("rodapeAtendimento").textContent), p.$("rodapeAtendimento").textContent);
     chk("S52d menu, cartão e rodapé dizem Informações (não mais Horários e local)", p.doc.querySelector('#nav a[href="#/onde"]').textContent === "Informações" && !/Hor[aá]rios e loc/i.test(p.doc.body.textContent));
+    chk("S52f dúvidas frequentes explicam que endereço e horário são passados ao agendar", /Onde fica a barbearia/.test(p.$("contato").textContent) && /assim que agendar/.test(p.$("contato").textContent));
     chk("S52e cartão Informações continua com pagamento e tolerância de atraso", /Pix/.test(p.$("horarios").textContent) && /10 minutos/.test(p.$("horarios").textContent));
     await irPara(p, "#horarios");
     chk("S53 link antigo (#horarios) leva à tela nova e vira #/onde", tela(p) === "onde" && p.win.location.hash === "#/onde", p.win.location.hash);
