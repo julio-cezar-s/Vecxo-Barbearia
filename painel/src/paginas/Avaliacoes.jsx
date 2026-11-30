@@ -14,6 +14,8 @@ export default function Avaliacoes({ dados }) {
   const [filtro, setFiltro] = useState("pendente");
   const [linhas, setLinhas] = useState([]);
   const [tabelaOk, setTabelaOk] = useState(true);
+  const [semTabela, setSemTabela] = useState(false);
+  const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(true);
   const [trabalhando, setTrabalhando] = useState("");
 
@@ -21,6 +23,8 @@ export default function Avaliacoes({ dados }) {
     try {
       const r = await listarAvaliacoes();
       setTabelaOk(r.ok);
+      setSemTabela(r.semTabela);
+      setErro(r.erro);
       setLinhas(r.linhas);
     } finally {
       setCarregando(false);
@@ -51,10 +55,16 @@ export default function Avaliacoes({ dados }) {
         <p>Só quem teve um atendimento concluído consegue avaliar. Cada avaliação só aparece no site depois que você aprova. A média de cada profissional usa apenas as aprovadas.</p>
       </div>
 
-      {!tabelaOk && !carregando && (
+      {!tabelaOk && semTabela && !carregando && (
         <div className="adm-cartao adm-aviso">
           <h2>Tabela de avaliações não encontrada</h2>
           <p>Rode o arquivo <code>supabase/08-avaliacoes.sql</code> no SQL Editor do Supabase e recarregue o painel.</p>
+        </div>
+      )}
+      {!tabelaOk && !semTabela && !carregando && (
+        <div className="adm-cartao adm-aviso">
+          <h2>Não foi possível carregar as avaliações</h2>
+          <p>{erro || "Erro ao falar com o banco de dados."} Toque em Atualizar para tentar de novo.</p>
         </div>
       )}
 

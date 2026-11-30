@@ -165,14 +165,29 @@ export async function excluirAgendamento(id) {
 /* ---------- Avaliações dos clientes ---------- */
 
 export async function listarAvaliacoes() {
-  const r = await supabase
-    .from("avaliacoes")
-    .select("id, criado_em, nome, nota_barbeiro, nota_servico, comentario, status, servicos:servico_id(nome), barbeiros:barbeiro_id(nome)")
-    .order("criado_em", { ascending: false })
-    .limit(300);
-  /* Sem a tabela (SQL 08 ainda não rodado), o painel avisa em vez de quebrar. */
-  if (r.error) return { ok: false, linhas: [] };
-  return { ok: true, linhas: r.data || [] };
+  /* Os nomes vêm de consultas à parte: avaliacoes não tem vínculo (chave estrangeira) com servicos/barbeiros. */
+  const [r, serv, barb] = await Promise.all([
+    supabase
+      .from("avaliacoes")
+      .select("id, criado_em, nome, nota_barbeiro, nota_servico, comentario, status, servico_id, barbeiro_id")
+      .order("criado_em", { ascending: false })
+      .limit(300),
+    supabase.from("servicos").select("id, nome"),
+    supabase.from("barbeiros").select("id, nome")
+  ]);
+  if (r.error) {
+    /* Só diz que falta a tabela quando ela realmente não existe; qualquer outro erro aparece como está. */
+    const semTabela = r.error.code === "42P01" || r.error.code === "PGRST205";
+    return { ok: false, semTabela, erro: semTabela ? "" : traduzir(r.error).message, linhas: [] };
+  }
+  const nomeServico = Object.fromEntries((serv.data || []).map((s) => [s.id, s.nome]));
+  const nomeBarbeiro = Object.fromEntries((barb.data || []).map((b) => [b.id, b.nome]));
+  const linhas = (r.data || []).map((l) => ({
+    ...l,
+    servicos: { nome: nomeServico[l.servico_id] },
+    barbeiros: { nome: nomeBarbeiro[l.barbeiro_id] }
+  }));
+  return { ok: true, semTabela: false, erro: "", linhas };
 }
 
 export async function mudarStatusAvaliacao(id, status) {
