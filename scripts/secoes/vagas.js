@@ -51,4 +51,5 @@
   $("vagas").hidden = false;
   $("navVagas").hidden = false;
   $("rodapeVagas").hidden = false;
+  $("fichaVagas").hidden = false;
 })(window.Navalha);

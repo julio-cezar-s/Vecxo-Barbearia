@@ -1,0 +1,89 @@
+/* Telas por cartão: o início mostra só a abertura e os cartões; cada cartão abre a sua parte (#/agendar, #/servicos...).
+   Funciona com o botão Voltar do celular e do aplicativo. Links antigos (#agendar, #horarios...) continuam valendo.
+   Se este script falhar, o site volta a mostrar tudo (ver o aviso no <head> do index.html). */
+(function (N) {
+  "use strict";
+  var raiz = document.documentElement;
+
+  var ROTAS = {
+    agendar: ["agendar"],
+    servicos: ["servicos"],
+    profissionais: ["profissionais"],
+    avaliacoes: ["avaliacoes"],
+    onde: ["horarios", "localizacao"],
+    contato: ["contato"],
+    vagas: ["vagas"]
+  };
+  var LEGADO = { agendar: "agendar", servicos: "servicos", profissionais: "profissionais", horarios: "onde", localizacao: "onde", avaliacoes: "avaliacoes", contato: "contato", vagas: "vagas" };
+
+  var prontoParaConferir = false, ultima = null, anterior = null, navegou = false;
+
+  function rotaDoEndereco() {
+    var h = location.hash || "";
+    if (h.indexOf("#/") === 0) {
+      var r = h.slice(2).split(/[?\/]/)[0];
+      return ROTAS[r] ? r : "inicio";
+    }
+    return LEGADO[h.slice(1)] || "inicio";
+  }
+
+  function disponivel(rota) {
+    return ROTAS[rota].some(function (id) { var el = document.getElementById(id); return el && !el.hidden; });
+  }
+
+  function mostrar(rota) {
+    Object.keys(ROTAS).forEach(function (r) {
+      ROTAS[r].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.classList.toggle("tela-ativa", r === rota);
+      });
+    });
+    raiz.setAttribute("data-tela", rota);
+  }
+
+  function atualizar(rolar) {
+    var rota = rotaDoEndereco();
+    /* Cartão de algo que não existe (ex.: vagas sem nenhuma anunciada): volta ao início. */
+    if (rota !== "inicio" && prontoParaConferir && !disponivel(rota)) {
+      location.replace("#/");
+      return;
+    }
+    /* Link antigo (#agendar): troca pelo endereço novo sem criar passo extra no histórico. */
+    if (rota !== "inicio" && (location.hash || "").indexOf("#/") !== 0) {
+      try { history.replaceState(null, "", location.pathname + location.search + "#/" + rota); }
+      catch (e) { location.replace("#/" + rota); return; }
+    }
+    var mudou = rota !== ultima;
+    mostrar(rota);
+    if (mudou && rolar !== false) {
+      window.scrollTo(0, 0);
+      var alvo = rota === "inicio" ? null : document.querySelector("#" + ROTAS[rota][0] + " h2");
+      if (alvo) { alvo.setAttribute("tabindex", "-1"); try { alvo.focus({ preventScroll: true }); } catch (e) { /* sem foco */ } }
+    }
+    ultima = rota;
+  }
+
+  window.addEventListener("hashchange", function () {
+    navegou = true;
+    anterior = ultima;
+    atualizar();
+  });
+
+  var voltar = document.getElementById("voltarBtn");
+  if (voltar) {
+    voltar.addEventListener("click", function (e) {
+      e.preventDefault();
+      /* Se o passo anterior foi o início, "voltar" desfaz o passo (o botão Voltar do aparelho fica coerente). */
+      if (navegou && anterior === "inicio" && history.length > 1) history.back();
+      else location.hash = "#/";
+    });
+  }
+
+  N.telas = {
+    ir: function (rota) { location.hash = "#/" + rota; },
+    /* iniciar.js avisa quando todas as seções já existem: aí dá para saber quais cartões têm conteúdo */
+    pronto: function () { prontoParaConferir = true; atualizar(false); }
+  };
+
+  atualizar(false);
+})(window.Navalha);

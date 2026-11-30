@@ -29,6 +29,7 @@
   $("semDepoimentos").hidden = comTexto.length > 0;
   $("avaliacoes").hidden = false;
   $("rodapeAvaliacoes").hidden = false;
+  $("fichaAvaliacoes").hidden = false;
 
   /* ---------- formulário ---------- */
   var form = $("formAvaliar"), botaoAbrir = $("abrirAvaliar"), enviando = false;

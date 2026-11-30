@@ -14,10 +14,12 @@
 
   function carregarSecoes() {
     /* async = false mantém a ordem de execução, mesmo carregando em paralelo. */
-    secoes.forEach(function (caminho) {
+    secoes.forEach(function (caminho, i) {
       var s = document.createElement("script");
       s.src = caminho;
       s.async = false;
+      /* depois da última seção, o roteador das telas já pode conferir quais existem */
+      if (i === secoes.length - 1) s.onload = s.onerror = function () { if (N.telas) N.telas.pronto(); };
       document.body.appendChild(s);
     });
   }
