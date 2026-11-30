@@ -6,7 +6,7 @@
 
   N.barbeiros.forEach(function (b) {
     var cartao = u.criar("article", "pro");
-    cartao.appendChild(u.criar("div", "avatar", b.nome.charAt(0)));
+    cartao.appendChild(u.avatar(b.foto, b.nome.charAt(0), "avatar"));
 
     var cabecalho = u.criar("div");
     cabecalho.appendChild(u.criar("h3", null, b.nome));

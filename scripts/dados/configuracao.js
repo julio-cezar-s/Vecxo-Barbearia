@@ -59,6 +59,6 @@ Navalha.servicos = [
 ];
 
 Navalha.barbeiros = [
-  { id: "julio-cezar", nome: "Julio Cezar", funcao: "Barbeiro", bio: "Atendimento com hora marcada e cuidado em cada detalhe, do corte ao acabamento.", especialidades: ["Corte", "Barba"], dias: "Seg a sáb" },
+  { id: "julio-cezar", nome: "Julio Cezar", funcao: "Barbeiro", bio: "Atendimento com hora marcada e cuidado em cada detalhe, do corte ao acabamento.", especialidades: ["Corte", "Barba"], dias: "Seg a sáb", foto: "imagens/barbeiros/julio-cezar.webp" },
   { id: "cayna", nome: "Caynã Alves", funcao: "Barbeiro", bio: "Atendimento com hora marcada e cuidado em cada detalhe, do corte ao acabamento.", especialidades: ["Corte", "Barba"], dias: "Seg a sáb" }
 ];

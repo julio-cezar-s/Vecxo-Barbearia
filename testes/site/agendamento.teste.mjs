@@ -403,6 +403,33 @@ const cenarios = [
     chk("S59 abrir direto em #/vagas sem vagas cai no início", tela(v) === "inicio");
     chk("S60 sem erros de script nas telas", p.errosScript.length === 0 && d.errosScript.length === 0, p.errosScript.concat(d.errosScript).join("|"));
   }],
+  ["Fotos dos barbeiros", async () => {
+    const pronto = async (p) => { await esperar(() => p.win.Navalha.telas, 3000); await dormir(250); };
+    const B = (foto) => [
+      { id: "julio-cezar", nome: "Julio Cezar", funcao: "Barbeiro", bio: "Bio", especialidades: ["Corte"], dias: "Seg a sáb", foto_url: foto, ordem: 1, ativo: true },
+      { id: "cayna", nome: "Caynã Alves", funcao: "Barbeiro", bio: "Bio", especialidades: ["Corte"], dias: "Seg a sáb", foto_url: null, ordem: 2, ativo: true }
+    ];
+    const p = await abrir({ tabelas: { barbeiros: B("imagens/barbeiros/julio-cezar.webp") } }); await pronto(p);
+    const cartoes = p.doc.querySelectorAll("#team .pro");
+    const img = cartoes[0].querySelector(".avatar img");
+    chk("S61 barbeiro com foto mostra a imagem no cartão", img && img.getAttribute("src") === "imagens/barbeiros/julio-cezar.webp" && img.loading === "lazy" && img.alt === "");
+    chk("S62 barbeiro sem foto continua com a inicial", !cartoes[1].querySelector(".avatar img") && cartoes[1].querySelector(".avatar").textContent === "C");
+    p.$("fBarberBotao").click(); await dormir(100);
+    const itens = [...p.doc.querySelectorAll("#fBarberLista .seletor-item")];
+    chk("S63 seletor do agendamento mostra foto/inicial de cada profissional", itens.length === 3 && itens.every((i) => i.querySelector(".seletor-foto")) && itens[1].querySelector(".seletor-foto img"), itens.length);
+    chk("S64 'Sem preferência' tem marca própria, sem foto", !itens[0].querySelector("img") && itens[0].querySelector(".seletor-foto").textContent === "✦");
+    itens[1].click(); await dormir(100);
+    chk("S65 profissional escolhido mostra a foto no botão do seletor", p.$("fBarberBotao").querySelector(".seletor-foto img") && p.$("fBarber").value === "julio-cezar");
+    img.dispatchEvent(new p.win.Event("error"));
+    chk("S66 foto que não carrega some e fica a inicial", !cartoes[0].querySelector(".avatar img") && cartoes[0].querySelector(".avatar").textContent === "J");
+    for (const ruim of ["javascript:alert(1)", "http://exemplo.com/a.jpg", "../segredo.png", "imagens/barbeiros/a b.jpg", "data:image/png;base64,AAAA"]) {
+      const q = await abrir({ tabelas: { barbeiros: B(ruim) } }); await pronto(q);
+      chk("S67 foto com endereço inseguro é ignorada: " + ruim, !q.doc.querySelector("#team .avatar img"));
+    }
+    const h = await abrir({ tabelas: { barbeiros: B("https://exemplo.com/fotos/a.jpg") } }); await pronto(h);
+    chk("S68 endereço https é aceito", !!h.doc.querySelector("#team .avatar img"));
+    chk("S69 sem erros de script", p.errosScript.length === 0 && h.errosScript.length === 0, p.errosScript.join("|"));
+  }],
   ["Data de 'hoje' no fuso da barbearia", async () => {
     // 2026-12-01 02:30 UTC = 2026-11-30 22:30 em Porto Velho; o aparelho está em Tóquio (já dia 01/12 11:30)
     const p = await abrir({ agora: "2026-12-01T02:30:00Z" });
