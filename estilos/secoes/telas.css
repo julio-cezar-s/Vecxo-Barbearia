@@ -17,13 +17,13 @@
 @media (max-width: 520px) { .fichas { grid-template-columns: 1fr; } .ficha { min-height: 88px; } }
 
 /* Barra "Voltar" das telas */
-.tela-topo { display: none; padding-block: 1.1rem 0; }
+.tela-topo { display: none; padding-block: .6rem; position: sticky; top: calc(var(--altura-topo, 66px) + env(safe-area-inset-top, 0px)); z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
 .voltar { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem 0 .7rem; font-weight: 700; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; text-decoration: none; color: var(--accent-texto); border: 1px solid var(--line-forte); border-radius: var(--raio); }
 .voltar:hover { background: var(--gold-metal); color: #0a0907; }
 .voltar:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 /* Só o que pertence à tela atual aparece */
-html.js-telas main > section.tela { display: none; padding-top: 2.5rem; }
+html.js-telas main > section.tela { display: none; padding-top: 2rem; }
 html.js-telas main > section.tela.tela-ativa { display: block; }
 html.js-telas main > section.tela[hidden] { display: none !important; }
 html.js-telas:not([data-tela="inicio"]) .hero,
