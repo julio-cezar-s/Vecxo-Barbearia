@@ -1,6 +1,8 @@
 # Worker: manter o Supabase ativo
 
-Consulta o banco a cada 2 dias, de graça, para o plano grátis do Supabase não pausar o projeto.
+Consulta o banco todo dia (18h UTC), de graça, para o plano grátis do Supabase não pausar o projeto.
+
+**Já publicado** na Cloudflare como `vecxo-manter-ativo` (agendamento diário). Os passos abaixo só servem para republicar.
 
 ## Publicar (uma vez)
 

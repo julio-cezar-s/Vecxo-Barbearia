@@ -1,4 +1,4 @@
-/* Worker da Cloudflare: consulta o Supabase a cada 2 dias para o projeto não pausar.
+/* Worker da Cloudflare: consulta o Supabase todo dia para o projeto não pausar.
    Não responde a requisições da internet, só ao agendamento (cron). */
 export default {
   async scheduled(evento, env, ctx) {
