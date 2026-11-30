@@ -48,6 +48,7 @@ async function abrir(opc = {}) {
       win.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
       win.matchMedia = win.matchMedia || (() => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
       win.scrollTo = () => {}; win.Element.prototype.scrollIntoView = () => {};
+      if (opc.antes) opc.antes(win);
       if (opc.agora) { // congela "agora" (para testar o fuso)
         const Real = win.Date; const t0 = new Real(opc.agora).getTime();
         win.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(t0); } static now() { return t0; } };
@@ -226,6 +227,43 @@ const cenarios = [
     chk("T15 enviar sem telefone: pede o telefone, não chama o servidor", criacoes(p).length === 0 && /telefone/.test(p.$("erroTelefone").textContent) && !p.$("erroTelefone").hidden);
     await preencher(p, { fone: "+55 69 99273-6701" }); enviar(p); await termina(p);
     chk("T16 +55 é enviado ao servidor só com DDD e número", criacoes(p).length === 1 && criacoes(p)[0].corpo.p_telefone === "69992736701");
+  }],
+  ["Compartilhar o site", async () => {
+    const SITE = "https://vecxo-barbearia.juliocezar.workers.dev/";
+    const def = (win, nome, valor) => Object.defineProperty(win.navigator, nome, { value: valor, configurable: true });
+    const clicar = (p) => p.$("shareBtn").dispatchEvent(new p.win.Event("click", { bubbles: true }));
+    const aviso = (p) => (p.doc.querySelector(".toast") || {}).textContent || "";
+
+    let p = await abrir();
+    chk("H1 botão de compartilhar existe no cabeçalho, com nome acessível", !!p.$("shareBtn") && /Compartilhar/.test(p.$("shareBtn").getAttribute("aria-label")));
+
+    let dados = null;
+    p = await abrir({ antes: (w) => def(w, "share", async (d) => { dados = d; }) });
+    clicar(p); await dormir(50);
+    chk("H2 com menu de compartilhar do aparelho: manda título, texto e o link público do site", dados && dados.url === SITE && /Vecxo/.test(dados.title) && /agende/.test(dados.text));
+
+    let copiado = null;
+    p = await abrir({ antes: (w) => def(w, "clipboard", { writeText: async (t) => { copiado = t; } }) });
+    clicar(p); await dormir(50);
+    chk("H3 sem menu de compartilhar (app/computador): copia o link e avisa 'Link copiado'", copiado === SITE && aviso(p) === "Link copiado");
+
+    copiado = null;
+    p = await abrir({ antes: (w) => { def(w, "share", async () => { const e = new Error("fechou"); e.name = "AbortError"; throw e; }); def(w, "clipboard", { writeText: async (t) => { copiado = t; } }); } });
+    clicar(p); await dormir(50);
+    chk("H4 pessoa fecha o menu de compartilhar: nada é copiado e nenhum aviso", copiado === null && aviso(p) === "");
+
+    copiado = null;
+    p = await abrir({ antes: (w) => { def(w, "share", async () => { throw new Error("não suportado"); }); def(w, "clipboard", { writeText: async (t) => { copiado = t; } }); } });
+    clicar(p); await dormir(50);
+    chk("H5 compartilhar falha de verdade: cai para copiar o link", copiado === SITE && aviso(p) === "Link copiado");
+
+    p = await abrir({ antes: (w) => { def(w, "clipboard", undefined); w.document.execCommand = () => false; } });
+    clicar(p); await dormir(50);
+    chk("H6 nem copiar funciona: mostra o link na tela para a pessoa copiar", aviso(p).includes(SITE));
+
+    p = await abrir({ antes: (w) => { def(w, "clipboard", undefined); w.document.execCommand = (c) => c === "copy"; } });
+    clicar(p); await dormir(50);
+    chk("H7 sem clipboard moderno: usa o comando antigo de copiar", aviso(p) === "Link copiado");
   }],
   ["Vagas (Trabalhe conosco)", async () => {
     const WHATS = [{ id: "w1", rotulo: "Julio", tipo: "whatsapp", numero: "5569992736701", exibicao: "(69) 99273-6701", principal: true, ordem: 1 }];

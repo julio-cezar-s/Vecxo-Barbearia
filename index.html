@@ -6,7 +6,16 @@
   <title>Vecxo Barbearia</title>
   <link rel="icon" type="image/png" sizes="48x48" href="imagens/icone-48.png">
   <link rel="apple-touch-icon" href="imagens/icone-180.png">
-  <meta property="og:image" content="imagens/logo-vecxo.png">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Vecxo Barbearia">
+  <meta property="og:title" content="Vecxo Barbearia">
+  <meta property="og:description" content="Barbearia em Cacoal, Rondônia. Preços de corte e barba, profissionais, agendamento, horários e localização.">
+  <meta property="og:url" content="https://vecxo-barbearia.juliocezar.workers.dev/">
+  <meta property="og:image" content="https://vecxo-barbearia.juliocezar.workers.dev/imagens/logo-vecxo.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="466">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#050506">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="imagens/icone-192.png">
@@ -49,11 +58,12 @@
       <a href="#agendar">Agendar</a>
       <a href="#horarios">Horários</a>
       <a href="#localizacao">Localização</a>
-      <a href="#vagas" id="navVagas" hidden>Trabalhe conosco</a>
+      <a href="#vagas" id="navVagas" hidden>Vagas</a>
       <a href="#contato">Contato</a>
     </nav>
     <div class="header-actions">
       <a class="btn primary small header-cta" href="#agendar">Agendar horário</a>
+      <button class="icon-btn" id="shareBtn" type="button" aria-label="Compartilhar o site da barbearia" title="Compartilhar"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg></button>
       <button class="icon-btn" id="themeBtn" type="button" aria-label="Alternar tema claro e escuro">◐</button>
       <button class="icon-btn menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Abrir menu">☰</button>
     </div>
@@ -299,6 +309,7 @@
 <script src="scripts/nucleo/telefone.js"></script>
 <script src="scripts/nucleo/seletor.js"></script>
 <script src="scripts/nucleo/tema.js"></script>
+<script src="scripts/nucleo/compartilhar.js"></script>
 <script src="scripts/nucleo/menu.js"></script>
 <script src="scripts/nucleo/revelar.js"></script>
 <script src="scripts/nucleo/supabase.js"></script>

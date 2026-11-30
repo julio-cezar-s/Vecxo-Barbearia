@@ -5,7 +5,8 @@
   var nav = $("nav");
   var botao = $("menuBtn");
 
-  function ehCelular() { return window.matchMedia("(max-width: 820px)").matches; }
+  /* mesmo limite do cabeçalho em estilos/componentes/cabecalho.css */
+  function ehCelular() { return window.matchMedia("(max-width: 1320px)").matches; }
   function estaAberto() { return botao.getAttribute("aria-expanded") === "true"; }
 
   function definirMenu(aberto) {
