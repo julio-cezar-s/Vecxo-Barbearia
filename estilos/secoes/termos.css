@@ -1,0 +1,14 @@
+/* Termos de uso e privacidade + caixinha de aceite do agendamento */
+.documento { max-width: 74ch; display: grid; gap: .6rem; }
+.documento h3 { margin-top: 1.6rem; font-size: 1.35rem; font-weight: 700; letter-spacing: .06em; color: var(--accent-texto); }
+.documento h3:first-child { margin-top: 0; }
+.documento ol { margin: 0; padding-left: 1.4rem; display: grid; gap: 1rem; }
+.documento ul { margin: .5rem 0 0; padding-left: 1.2rem; display: grid; gap: .4rem; }
+.documento li { color: var(--muted); line-height: 1.65; overflow-wrap: anywhere; }
+.documento li strong { color: var(--fg); }
+.documento a { color: var(--accent-texto); text-underline-offset: 3px; }
+.field label.aceite { display: flex; align-items: flex-start; gap: .75rem; min-height: 44px; cursor: pointer; font-size: .92rem; line-height: 1.5; color: var(--fg); text-transform: none; letter-spacing: 0; font-weight: 500; }
+.field .aceite input[type="checkbox"] { flex: none; width: 24px; min-width: 24px; height: 24px; min-height: 0; margin: 2px 0 0; padding: 0; accent-color: var(--gold); cursor: pointer; }
+.field .aceite span { flex: 1; min-width: 0; }
+.aceite a { color: var(--accent-texto); text-underline-offset: 3px; }
+.site-footer .legal a { color: inherit; text-underline-offset: 3px; }

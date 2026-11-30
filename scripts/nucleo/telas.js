@@ -12,9 +12,10 @@
     avaliacoes: ["avaliacoes"],
     onde: ["horarios", "localizacao"],
     contato: ["contato"],
-    vagas: ["vagas"]
+    vagas: ["vagas"],
+    termos: ["termos"]
   };
-  var LEGADO = { agendar: "agendar", servicos: "servicos", profissionais: "profissionais", horarios: "onde", localizacao: "onde", avaliacoes: "avaliacoes", contato: "contato", vagas: "vagas" };
+  var LEGADO = { agendar: "agendar", servicos: "servicos", profissionais: "profissionais", horarios: "onde", localizacao: "onde", avaliacoes: "avaliacoes", contato: "contato", vagas: "vagas", termos: "termos" };
 
   var prontoParaConferir = false, ultima = null, anterior = null, navegou = false;
 
