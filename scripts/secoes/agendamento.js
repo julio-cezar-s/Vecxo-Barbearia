@@ -394,7 +394,7 @@
       campoServico.dispatchEvent(new Event("change"));
       campoBarbeiro.dispatchEvent(new Event("change"));
       atualizar();
-      $("agendar").scrollIntoView({ behavior: "smooth" });
+      if (N.telas) N.telas.ir("agendar"); else $("agendar").scrollIntoView({ behavior: "smooth" });
     }
   };
 

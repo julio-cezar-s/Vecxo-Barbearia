@@ -42,7 +42,7 @@ async function abrir(opc = {}) {
   const resposta = (status, corpo) => ({ ok: status >= 200 && status < 300, status, text: async () => (typeof corpo === "string" ? corpo : JSON.stringify(corpo)) });
 
   const dom = new JSDOM(fs.readFileSync(path.join(site, "index.html"), "utf8"), {
-    url: "file://" + site + "/index.html", runScripts: "dangerously", resources: "usable", pretendToBeVisual: true,
+    url: "file://" + site + "/index.html" + (opc.hash || ""), runScripts: "dangerously", resources: "usable", pretendToBeVisual: true,
     beforeParse(win) {
       win.addEventListener("error", (e) => errosScript.push(String(e.message)));
       win.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
@@ -370,6 +370,38 @@ const cenarios = [
     const rd = await abrir({ tabelas: { avaliacoes: APROV }, avaliar: () => "REDE" }); await pronto(rd);
     await form(rd, "(69) 99273-6701", 5, 5);
     chk("S46 falha de rede mostra mensagem genérica, sem detalhe técnico", rd.$("avErro").textContent.length > 0 && !RAW.test(rd.$("avErro").textContent) && !rd.$("avEnviar").disabled, rd.$("avErro").textContent);
+  }],
+  ["Telas por cartão", async () => {
+    const tela = (p) => p.doc.documentElement.getAttribute("data-tela");
+    const ativa = (p, id) => p.$(id).classList.contains("tela-ativa");
+    const irPara = async (p, h) => { p.win.location.hash = h; await dormir(120); };
+    const pronto = async (p) => { await esperar(() => p.win.Navalha.telas, 3000); await dormir(250); };
+
+    const p = await abrir({ tabelas: { avaliacoes: [{ barbeiro_id: "julio-cezar", servico_id: "corte", nome: "João", nota_barbeiro: 5, nota_servico: 5, comentario: "Bom", criado_em: "2026-11-01T10:00:00Z" }] } }); await pronto(p);
+    chk("S47 abre no início, sem nenhuma seção de conteúdo ativa", tela(p) === "inicio" && !["servicos", "profissionais", "agendar", "contato", "horarios"].some((i) => ativa(p, i)));
+    chk("S48 início tem os cartões principais", ["agendar", "servicos", "profissionais", "onde", "contato"].every((r) => p.doc.querySelector('.ficha[href="#/' + r + '"]')));
+    chk("S49 cartão de avaliações aparece quando há avaliações aprovadas", p.$("fichaAvaliacoes").hidden === false);
+    chk("S50 cartão de vagas fica escondido sem vaga anunciada", p.$("fichaVagas").hidden === true);
+    await irPara(p, "#/servicos");
+    chk("S51 cartão Serviços abre só a tela de serviços", tela(p) === "servicos" && ativa(p, "servicos") && !ativa(p, "agendar"));
+    await irPara(p, "#/onde");
+    chk("S52 Horários e localização abre as duas seções juntas", ativa(p, "horarios") && ativa(p, "localizacao") && !ativa(p, "servicos"));
+    await irPara(p, "#horarios");
+    chk("S53 link antigo (#horarios) leva à tela nova e vira #/onde", tela(p) === "onde" && p.win.location.hash === "#/onde", p.win.location.hash);
+    await irPara(p, "#/vagas");
+    chk("S54 tela sem conteúdo (vagas) volta ao início", tela(p) === "inicio");
+    await irPara(p, "#/inventada");
+    chk("S55 endereço inválido cai no início", tela(p) === "inicio");
+    p.win.Navalha.agendamento.escolher("corte", "cayna"); await dormir(120);
+    chk("S56 botão Agendar de serviço/profissional leva à tela de agendamento com a escolha", tela(p) === "agendar" && p.$("fService").value === "corte" && p.$("fBarber").value === "cayna");
+    p.$("voltarBtn").dispatchEvent(new p.win.MouseEvent("click", { bubbles: true, cancelable: true })); await dormir(250);
+    chk("S57 botão Voltar leva ao início", tela(p) === "inicio", tela(p) + " " + p.win.location.hash);
+
+    const d = await abrir({ hash: "#/agendar" }); await pronto(d);
+    chk("S58 abrir direto em #/agendar mostra o agendamento", tela(d) === "agendar" && ativa(d, "agendar"));
+    const v = await abrir({ hash: "#/vagas" }); await pronto(v);
+    chk("S59 abrir direto em #/vagas sem vagas cai no início", tela(v) === "inicio");
+    chk("S60 sem erros de script nas telas", p.errosScript.length === 0 && d.errosScript.length === 0, p.errosScript.concat(d.errosScript).join("|"));
   }],
   ["Data de 'hoje' no fuso da barbearia", async () => {
     // 2026-12-01 02:30 UTC = 2026-11-30 22:30 em Porto Velho; o aparelho está em Tóquio (já dia 01/12 11:30)
