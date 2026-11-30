@@ -132,12 +132,15 @@
   qualquer.value = "qualquer";
   qualquer.dataset.nome = "Sem preferência";
   qualquer.dataset.descricao = "O primeiro horário livre, com qualquer barbeiro";
+  qualquer.dataset.inicial = "✦";
   campoBarbeiro.appendChild(qualquer);
   N.barbeiros.forEach(function (b) {
     var o = u.criar("option", null, b.nome + " · " + b.funcao);
     o.value = b.id;
     o.dataset.nome = b.nome;
     o.dataset.descricao = b.funcao || "";
+    o.dataset.inicial = b.nome.charAt(0);
+    o.dataset.foto = b.foto || "";
     campoBarbeiro.appendChild(o);
   });
 

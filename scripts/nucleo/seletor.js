@@ -27,6 +27,10 @@
     var precoBotao = u.criar("span", "seletor-preco");
     var seta = u.criar("span", "seletor-seta");
     seta.setAttribute("aria-hidden", "true");
+    /* Lista com fotos (profissionais): o círculo com a foto ou a inicial aparece no botão e em cada opção. */
+    var comFotos = select.getAttribute("data-fotos") === "sim";
+    var fotoBotao = null;
+    if (comFotos) { fotoBotao = u.criar("span", "seletor-foto-lugar"); botao.appendChild(fotoBotao); }
     botao.appendChild(textoBotao);
     botao.appendChild(precoBotao);
     botao.appendChild(seta);
@@ -53,7 +57,7 @@
 
     function dados(o) {
       var d = o.dataset || {};
-      return { valor: o.value, nome: d.nome || o.textContent, descricao: d.descricao || "", meta: d.meta || "", preco: d.preco || "", grupo: d.grupo || "" };
+      return { valor: o.value, nome: d.nome || o.textContent, descricao: d.descricao || "", meta: d.meta || "", preco: d.preco || "", grupo: d.grupo || "", foto: d.foto || "", inicial: d.inicial || "" };
     }
 
     /* Monta a lista a partir das opções atuais do <select>. */
@@ -75,6 +79,7 @@
         item.tabIndex = -1;
         item.setAttribute("role", "option");
         item.setAttribute("data-valor", d.valor);
+        if (comFotos) item.appendChild(u.avatar(d.foto, d.inicial, "seletor-foto"));
         var corpo = u.criar("span", "seletor-item-corpo");
         corpo.appendChild(u.criar("span", "seletor-item-nome", d.nome));
         if (d.descricao) corpo.appendChild(u.criar("span", "seletor-item-desc", d.descricao));
@@ -100,6 +105,11 @@
       var semOpcoes = itens.length === 0;
       botao.disabled = semOpcoes;
       if (semOpcoes && aberto()) fechar(false);
+      if (fotoBotao) {
+        fotoBotao.textContent = "";
+        if (!vazio) fotoBotao.appendChild(u.avatar(d.foto, d.inicial, "seletor-foto"));
+        fotoBotao.hidden = vazio;
+      }
       nomeBotao.textContent = d.nome;
       detalheBotao.textContent = [d.descricao, d.meta].filter(Boolean).join(" · ");
       detalheBotao.hidden = !detalheBotao.textContent;

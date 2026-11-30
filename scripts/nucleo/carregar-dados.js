@@ -34,7 +34,7 @@
         return { id: s.id, nome: s.nome, categoria: s.categoria, descricao: s.descricao, min: s.duracao_min, preco: Number(s.preco) };
       }),
       barbeiros: (linhas.barbeiros || []).map(function (b) {
-        return { id: b.id, nome: b.nome, funcao: b.funcao, bio: b.bio, especialidades: b.especialidades || [], dias: b.dias };
+        return { id: b.id, nome: b.nome, funcao: b.funcao, bio: b.bio, especialidades: b.especialidades || [], dias: b.dias, foto: N.util.fotoSegura(b.foto_url) };
       }),
       /* null = a consulta das vagas falhou: não mexe no que o site já tem */
       vagas: Array.isArray(linhas.vagas) ? linhas.vagas.map(function (v) {

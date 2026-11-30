@@ -18,6 +18,32 @@
     return e;
   }
 
+  /* Só aceita foto da pasta do site (imagens/barbeiros/...) ou um endereço https; qualquer outra coisa vira "sem foto". */
+  function fotoSegura(url) {
+    url = typeof url === "string" ? url.trim() : "";
+    if (/^imagens\/barbeiros\/[\w.-]+\.(webp|jpe?g|png)$/i.test(url)) return url;
+    if (/^https:\/\/[^\s"'<>]+$/i.test(url)) return url;
+    return "";
+  }
+
+  /* Círculo com a foto; sem foto (ou se ela não carregar) fica a inicial do nome. */
+  function avatar(foto, inicial, classe) {
+    var caixa = criar("span", classe, inicial);
+    caixa.setAttribute("aria-hidden", "true");
+    if (foto) {
+      var img = document.createElement("img");
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.width = 96;
+      img.height = 96;
+      img.addEventListener("error", function () { if (img.parentNode) img.parentNode.removeChild(img); });
+      img.src = foto;
+      caixa.appendChild(img);
+    }
+    return caixa;
+  }
+
   function servicoPorId(id) {
     return N.servicos.filter(function (s) { return s.id === id; })[0];
   }
@@ -61,6 +87,8 @@
     zero: zero,
     horaCheia: horaCheia,
     criar: criar,
+    fotoSegura: fotoSegura,
+    avatar: avatar,
     servicoPorId: servicoPorId,
     barbeiroPorId: barbeiroPorId,
     aviso: aviso

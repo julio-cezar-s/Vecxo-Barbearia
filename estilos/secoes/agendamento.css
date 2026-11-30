@@ -78,3 +78,11 @@ button.btn:disabled { opacity: .5; cursor: wait; }
 .seletor-grade .seletor-item.marcado { background: var(--gold-metal); border-color: var(--gold); color: #17130a; }
 @media (max-width: 640px) { .seletor-grade .seletor-painel { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 360px) { .seletor-grade .seletor-painel { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Foto (ou inicial) do profissional no seletor do agendamento */
+.seletor-foto-lugar { flex: none; display: contents; }
+.seletor-foto-lugar[hidden] { display: none; }
+.seletor-foto { flex: none; position: relative; overflow: hidden; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; color: var(--gold-claro); background: radial-gradient(circle at 30% 25%, #25221a, #07070a 70%); box-shadow: 0 0 0 2px rgba(212, 175, 55, .55); }
+.seletor-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.seletor-item .seletor-foto { margin-right: -.2rem; }
+.seletor-item .seletor-foto ~ .seletor-item-corpo { flex: 1; }
