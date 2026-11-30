@@ -10,7 +10,7 @@
   <meta property="og:locale" content="pt_BR">
   <meta property="og:site_name" content="Vecxo Barbearia">
   <meta property="og:title" content="Vecxo Barbearia">
-  <meta property="og:description" content="Barbearia em Cacoal, Rondônia. Preços de corte e barba, profissionais, agendamento, horários e localização.">
+  <meta property="og:description" content="Barbearia em Cacoal, Rondônia. Preços de corte e barba, profissionais, agendamento e contato.">
   <meta property="og:url" content="https://vecxo-barbearia.juliocezar.workers.dev/">
   <meta property="og:image" content="https://vecxo-barbearia.juliocezar.workers.dev/imagens/logo-vecxo.png">
   <meta property="og:image:width" content="1200">
@@ -21,7 +21,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="imagens/icone-192.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Vecxo">
-  <meta name="description" content="Barbearia em Cacoal, Rondônia. Preços de corte e barba, profissionais, agendamento por WhatsApp, horários e localização.">
+  <meta name="description" content="Barbearia em Cacoal, Rondônia. Preços de corte e barba, profissionais, agendamento por WhatsApp e contato.">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -67,7 +67,7 @@
       <a href="#/servicos">Serviços</a>
       <a href="#/profissionais">Profissionais</a>
       <a href="#/agendar">Agendar</a>
-      <a href="#/onde">Horários e local</a>
+      <a href="#/onde">Informações</a>
       <a href="#/vagas" id="navVagas" hidden>Vagas</a>
       <a href="#/contato">Contato</a>
     </nav>
@@ -94,7 +94,7 @@
       </div>
       <div class="hero-lateral">
         <img class="hero-logo" src="imagens/logo-vecxo-transparente.png" alt="" width="420" height="163">
-        <aside class="hero-card" aria-label="Situação de hoje">
+        <aside class="hero-card" aria-label="Situação de hoje" hidden>
           <div class="pole" aria-hidden="true"><span class="pole-tubo"></span></div>
           <div>
             <p class="status" id="heroStatus" data-open="false"><span class="dot" aria-hidden="true"></span><span id="heroStatusText">Verificando horário…</span></p>
@@ -138,7 +138,7 @@
         </a>
         <a class="ficha" href="#/onde">
           <span class="ficha-icone"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
-          <span class="ficha-texto"><strong>Horários e localização</strong><small>Quando abrimos e como chegar</small></span>
+          <span class="ficha-texto"><strong>Informações</strong><small>Pagamento, atraso e atendimento</small></span>
           <span class="ficha-seta" aria-hidden="true">›</span>
         </a>
         <a class="ficha" href="#/contato">
@@ -258,7 +258,7 @@
 
   <section id="horarios" class="tela band" data-tela="onde">
     <div class="wrap two">
-      <div class="card">
+      <div class="card" hidden>
         <p class="eyebrow">Funcionamento</p>
         <h3>Horários</h3>
         <table class="hours" id="hoursTable"><tbody></tbody></table>
@@ -276,7 +276,7 @@
     </div>
   </section>
 
-  <section id="localizacao" class="tela" data-tela="onde">
+  <section id="localizacao" class="tela" data-tela="onde" hidden>
     <div class="wrap">
       <div class="section-head">
         <div>
@@ -440,7 +440,7 @@
           <li><a href="#/servicos">Serviços e preços</a></li>
           <li><a href="#/profissionais">Profissionais</a></li>
           <li><a href="#/agendar">Agendar horário</a></li>
-          <li><a href="#/onde">Horários e localização</a></li>
+          <li><a href="#/onde">Informações</a></li>
           <li id="rodapeAvaliacoes" hidden><a href="#/avaliacoes">Avaliações</a></li>
           <li id="rodapeVagas" hidden><a href="#/vagas">Trabalhe conosco</a></li>
           <li><a href="#/termos">Termos de uso e privacidade</a></li>
@@ -448,11 +448,7 @@
       </div>
       <div>
         <h3>Atendimento</h3>
-        <ul id="rodapeAtendimento">
-          <li>Seg a sex: 9h às 19h</li>
-          <li>Sábado: 8h às 17h</li>
-          <li>Domingo: fechado</li>
-        </ul>
+        <ul id="rodapeAtendimento"></ul>
       </div>
     </div>
     <p class="legal">© 2026 Vecxo Barbearia. Todos os direitos reservados. · <a href="#/termos">Termos de uso e privacidade</a></p>

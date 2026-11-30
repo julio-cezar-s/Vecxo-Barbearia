@@ -1,7 +1,11 @@
-/* Aviso "aberto agora" no topo e tabela de horários de funcionamento. */
+/* Aviso "aberto agora" no topo e tabela de horários de funcionamento.
+   Horário e localização estão DESLIGADOS por enquanto: horário e endereço são passados ao cliente quando ele agenda.
+   Para ligar de novo: troque MOSTRAR_HORARIOS para true e tire o atributo "hidden" do cartão do topo (hero-card),
+   do cartão "Funcionamento" e da seção #localizacao no index.html. */
 (function (N) {
   "use strict";
   var u = N.util, $ = u.$;
+  var MOSTRAR_HORARIOS = false;
 
   /* Dia da semana e minutos desde 0h, no fuso da barbearia. */
   function agoraNaLoja() {
@@ -66,6 +70,7 @@
     var lista = $("rodapeAtendimento");
     var grupos = [];
     [1, 2, 3, 4, 5, 6, 0].forEach(function (d) {
+      if (!MOSTRAR_HORARIOS) return;
       var h = N.horarios[d];
       var chave = h ? h[0] + "-" + h[1] : "fechado";
       var ultimo = grupos[grupos.length - 1];

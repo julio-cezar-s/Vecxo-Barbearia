@@ -386,7 +386,11 @@ const cenarios = [
     await irPara(p, "#/servicos");
     chk("S51 cartão Serviços abre só a tela de serviços", tela(p) === "servicos" && ativa(p, "servicos") && !ativa(p, "agendar"));
     await irPara(p, "#/onde");
-    chk("S52 Horários e localização abre as duas seções juntas", ativa(p, "horarios") && ativa(p, "localizacao") && !ativa(p, "servicos"));
+    chk("S52 cartão Informações abre a tela com as informações (sem horário e sem localização à mostra)", ativa(p, "horarios") && !ativa(p, "servicos") && p.$("localizacao").hidden === true);
+    chk("S52b horário de funcionamento desligado: cartão do topo, cartão Funcionamento e localização escondidos", p.doc.querySelector(".hero-card").hidden === true && p.$("hoursTable").closest(".card").hidden === true && p.$("localizacao").hidden === true);
+    chk("S52c rodapé não mostra horário de funcionamento", !/\d\s?h|fechad|Seg a/i.test(p.$("rodapeAtendimento").textContent), p.$("rodapeAtendimento").textContent);
+    chk("S52d menu, cartão e rodapé dizem Informações (não mais Horários e local)", p.doc.querySelector('#nav a[href="#/onde"]').textContent === "Informações" && !/Hor[aá]rios e loc/i.test(p.doc.body.textContent));
+    chk("S52e cartão Informações continua com pagamento e tolerância de atraso", /Pix/.test(p.$("horarios").textContent) && /10 minutos/.test(p.$("horarios").textContent));
     await irPara(p, "#horarios");
     chk("S53 link antigo (#horarios) leva à tela nova e vira #/onde", tela(p) === "onde" && p.win.location.hash === "#/onde", p.win.location.hash);
     await irPara(p, "#/vagas"); await esperar(() => tela(p) === "inicio", 2000);
