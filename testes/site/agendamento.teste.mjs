@@ -389,9 +389,9 @@ const cenarios = [
     chk("S52 Horários e localização abre as duas seções juntas", ativa(p, "horarios") && ativa(p, "localizacao") && !ativa(p, "servicos"));
     await irPara(p, "#horarios");
     chk("S53 link antigo (#horarios) leva à tela nova e vira #/onde", tela(p) === "onde" && p.win.location.hash === "#/onde", p.win.location.hash);
-    await irPara(p, "#/vagas");
+    await irPara(p, "#/vagas"); await esperar(() => tela(p) === "inicio", 2000);
     chk("S54 tela sem conteúdo (vagas) volta ao início", tela(p) === "inicio");
-    await irPara(p, "#/inventada");
+    await irPara(p, "#/inventada"); await esperar(() => tela(p) === "inicio", 2000);
     chk("S55 endereço inválido cai no início", tela(p) === "inicio");
     p.win.Navalha.agendamento.escolher("corte", "cayna"); await dormir(120);
     chk("S56 botão Agendar de serviço/profissional leva à tela de agendamento com a escolha", tela(p) === "agendar" && p.$("fService").value === "corte" && p.$("fBarber").value === "cayna");
