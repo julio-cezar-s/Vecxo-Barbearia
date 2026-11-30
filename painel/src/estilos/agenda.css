@@ -21,6 +21,7 @@
 .adm-selo { display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .78rem; font-weight: 700; text-transform: capitalize; border: 1px solid var(--line); color: var(--muted); }
 .adm-selo.pendente { color: var(--accent-texto); border-color: var(--gold); background: rgba(212, 175, 55, .1); }
 .adm-selo.confirmado { color: var(--ok); border-color: var(--ok); }
+.adm-selo.aprovada { color: var(--ok); border-color: var(--ok); }
 .adm-selo.concluido { color: var(--fg); border-color: var(--fg); }
 
 /* Cópia de reserva */

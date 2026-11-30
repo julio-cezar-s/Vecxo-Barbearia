@@ -12,6 +12,7 @@ import Horarios from "./paginas/Horarios.jsx";
 import Servicos from "./paginas/Servicos.jsx";
 import Equipe from "./paginas/Equipe.jsx";
 import Vagas from "./paginas/Vagas.jsx";
+import Avaliacoes from "./paginas/Avaliacoes.jsx";
 import Reserva from "./paginas/Reserva.jsx";
 import { carregarTudo } from "./dados/consultas.js";
 
@@ -22,6 +23,7 @@ const ABAS = [
   ["horarios", "Horários"],
   ["servicos", "Serviços e preços"],
   ["equipe", "Equipe"],
+  ["avaliacoes", "Avaliações"],
   ["vagas", "Vagas"],
   ["reserva", "Cópia de reserva"]
 ];
@@ -57,6 +59,7 @@ function Painel() {
     horarios: <Horarios dados={dados} recarregar={recarregar} />,
     servicos: <Servicos dados={dados} recarregar={recarregar} />,
     equipe: <Equipe dados={dados} recarregar={recarregar} />,
+    avaliacoes: <Avaliacoes dados={dados} />,
     vagas: <Vagas dados={dados} recarregar={recarregar} />,
     reserva: <Reserva dados={dados} />
   }[aba];
