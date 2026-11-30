@@ -11,19 +11,20 @@
 .brand { display: flex; align-items: center; text-decoration: none; flex: none; }
 .nav { margin-left: auto; display: flex; align-items: center; gap: 1.7rem; }
 .nav a {
-  position: relative; text-decoration: none; font-weight: 600; font-size: .74rem; letter-spacing: .2em; text-transform: uppercase;
+  white-space: nowrap; position: relative; text-decoration: none; font-weight: 600; font-size: .74rem; letter-spacing: .2em; text-transform: uppercase;
   color: var(--fg); padding: .5rem 0; transition: color .3s ease;
 }
 .nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: .15rem; height: 1px; background: var(--gold-metal); transform: scaleX(0); transform-origin: left; transition: transform .35s ease; }
 .nav a:hover { color: var(--accent-texto); }
 .nav a:hover::after { transform: scaleX(1); }
-.icon-btn { width: 42px; height: 42px; display: inline-grid; place-items: center; border-radius: var(--raio); border: 1px solid var(--line-forte); background: transparent; color: var(--accent-texto); cursor: pointer; font-size: 1.1rem; transition: background-color .3s ease, color .3s ease, box-shadow .3s ease; }
+.icon-btn { flex: none; width: 42px; height: 42px; display: inline-grid; place-items: center; border-radius: var(--raio); border: 1px solid var(--line-forte); background: transparent; color: var(--accent-texto); cursor: pointer; font-size: 1.1rem; transition: background-color .3s ease, color .3s ease, box-shadow .3s ease; }
 .icon-btn:hover { background: var(--gold-metal); color: #0a0907; box-shadow: var(--brilho); }
 .menu-btn { display: none; }
 .header-actions { display: flex; gap: .5rem; align-items: center; }
+.header-cta { white-space: nowrap; }
 
-@media (max-width: 960px) { .nav { gap: 1.2rem; } .nav a { letter-spacing: .14em; } }
-@media (max-width: 820px) {
+/* O menu vira botão (☰) em telas até 1320 px: com 7 links + botões, o cabeçalho não cabe em linha abaixo disso. */
+@media (max-width: 1320px) {
   .header-row { min-height: 66px; }
   .menu-btn { display: inline-grid; }
   .header-cta { display: none; }
