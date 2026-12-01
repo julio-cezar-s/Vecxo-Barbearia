@@ -8,7 +8,8 @@
     "painel": "npm --prefix painel run dev",
     "build": "node ferramentas/montar-site.mjs",
     "teste": "node testes/site/agendamento.teste.mjs",
-    "teste:banco": "bash testes/banco/rodar.sh"
+    "teste:banco": "bash testes/banco/rodar.sh",
+    "teste:painel": "node testes/painel/sw.teste.mjs"
   },
   "devDependencies": {
     "jsdom": "^26.1.0"

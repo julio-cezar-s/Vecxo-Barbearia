@@ -12,6 +12,7 @@ Banco de dados e regras de segurança do site. Nenhum arquivo daqui vai para o n
    4. `04-tempo-real.sql` (faz o painel receber agendamentos na hora)
    5. `06-protecao-agendamento.sql` (**obrigatório**: garante a configuração do negócio e liga a proteção contra spam; o `05-remover-exemplos.sql` só é preciso se você já rodou uma versão antiga do `03`)
    6. `07-vagas.sql` (aba **Vagas** do painel e seção "Trabalhe conosco" do site; sem ele o resto continua funcionando)
+   7. `09-notificacoes.sql` (avisos no celular de agendamento novo e cancelado; precisa também da função `notificar-agendamento`, abaixo)
 3. **Desligar cadastro aberto**: em *Authentication* > *Sign In / Providers*, desative **Allow new users to sign up**.
 4. **Criar os dois administradores**: em *Authentication* > *Users* > *Add user* > *Create new user*, informe e-mail e senha e marque *Auto Confirm User*. Faça isso para o Julio e para o Caynã.
 5. **Registrar os administradores**: no SQL Editor, troque os e-mails e execute:
@@ -54,6 +55,15 @@ Tudo roda no servidor, então não dá para burlar mexendo no site:
 O IP do visitante nunca é guardado: só um hash com segredo do servidor. Os limites ficam na tabela `antispam_config` (ajuste no *SQL Editor*, por exemplo `update public.antispam_config set max_criados_geral_hora = 60;`). Para barrar um telefone: `insert into public.telefones_bloqueados (telefone, motivo) values ('69999999999', 'spam');` (sem o 55). Os registros de tentativas se apagam sozinhos depois de 3 dias.
 
 Se o cliente passar de algum limite, ele vê uma mensagem pedindo para chamar a barbearia no WhatsApp; o botão de WhatsApp continua funcionando.
+
+### Notificações no celular (`09`)
+
+Quando entra um agendamento novo ou um é cancelado, um gatilho do banco chama a função de borda `notificar-agendamento` (`supabase/funcoes/notificar-agendamento/index.ts`), que envia uma notificação push aos aparelhos cadastrados. Cada administrador liga o aviso em **Resumo > Notificações > Ativar neste aparelho** no painel.
+
+- Publique a função com a verificação de login (JWT) **desligada**: ela mesma confere a senha do gatilho ou o login do administrador.
+- Não há segredos para configurar à mão: a senha do gatilho e as chaves de envio ficam na tabela `notificacao_config`, que só o servidor lê e que é criada sozinha.
+- Quem cancela não é avisado do próprio cancelamento; os outros aparelhos são.
+- No celular, o aplicativo precisa suportar notificações web (Chrome ou app instalado pelo Chrome). Um APK que seja só uma janela de navegador (WebView) pode não suportar.
 
 ## Atenção
 

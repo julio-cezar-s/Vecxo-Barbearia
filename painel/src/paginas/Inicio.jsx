@@ -1,3 +1,4 @@
+import Notificacoes from "../componentes/Notificacoes.jsx";
 import { useAgendamentos } from "../dados/useAgendamentos.js";
 import { diaNoFuso, formatarDataHora, inicioDoDia, somarDias } from "../utilitarios/formatar.js";
 
@@ -31,6 +32,7 @@ export default function Inicio({ dados, aoVerAgenda }) {
         <p>Movimento da barbearia. Os números se atualizam sozinhos.</p>
       </div>
       {erro && <p className="erro" role="alert">{erro}</p>}
+      <Notificacoes />
       <div className="adm-contadores">
         {contadores.map(([nome, valor]) => (
           <div className="adm-contador" key={nome}>
