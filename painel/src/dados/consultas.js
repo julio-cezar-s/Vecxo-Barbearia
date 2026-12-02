@@ -197,3 +197,67 @@ export async function mudarStatusAvaliacao(id, status) {
 export async function excluirAvaliacao(id) {
   checar(await supabase.from("avaliacoes").delete().eq("id", id));
 }
+
+/* ---------- Financeiro (só administradores; ver supabase/10-financeiro.sql) ---------- */
+
+/* Se as tabelas ainda não existirem, a aba avisa em vez de quebrar o resto do painel. */
+function resultadoFinanceiro(r) {
+  if (r.error) {
+    const semTabela = r.error.code === "42P01" || r.error.code === "PGRST205";
+    return { ok: false, semTabela, erro: semTabela ? "" : traduzir(r.error).message, linhas: [] };
+  }
+  return { ok: true, semTabela: false, erro: "", linhas: r.data || [] };
+}
+
+/* de/ate são dias "AAAA-MM-DD"; "ate" não entra. */
+export async function listarLancamentos(de, ate) {
+  return resultadoFinanceiro(await supabase
+    .from("financeiro_lancamentos")
+    .select("id, data, tipo, categoria, descricao, valor, forma")
+    .gte("data", de).lt("data", ate)
+    .order("data", { ascending: false }).order("criado_em", { ascending: false })
+    .limit(2000));
+}
+
+export async function salvarLancamento(l) {
+  const linha = {
+    data: l.data,
+    tipo: l.tipo,
+    categoria: l.categoria.trim(),
+    descricao: (l.descricao || "").trim(),
+    valor: l.valor,
+    forma: l.forma || null
+  };
+  if (l.id) checar(await supabase.from("financeiro_lancamentos").update(linha).eq("id", l.id));
+  else checar(await supabase.from("financeiro_lancamentos").insert(linha));
+}
+
+export async function excluirLancamento(id) {
+  checar(await supabase.from("financeiro_lancamentos").delete().eq("id", id));
+}
+
+export async function listarConsumo(de, ate) {
+  return resultadoFinanceiro(await supabase
+    .from("financeiro_consumo")
+    .select("id, data, item, quantidade, unidade, custo, observacao")
+    .gte("data", de).lt("data", ate)
+    .order("data", { ascending: false }).order("criado_em", { ascending: false })
+    .limit(2000));
+}
+
+export async function salvarConsumo(c) {
+  const linha = {
+    data: c.data,
+    item: c.item.trim(),
+    quantidade: c.quantidade,
+    unidade: c.unidade.trim(),
+    custo: c.custo,
+    observacao: (c.observacao || "").trim()
+  };
+  if (c.id) checar(await supabase.from("financeiro_consumo").update(linha).eq("id", c.id));
+  else checar(await supabase.from("financeiro_consumo").insert(linha));
+}
+
+export async function excluirConsumo(id) {
+  checar(await supabase.from("financeiro_consumo").delete().eq("id", id));
+}

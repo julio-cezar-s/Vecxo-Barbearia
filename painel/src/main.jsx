@@ -7,5 +7,6 @@ import "./estilos/campos.css";
 import "./estilos/itens.css";
 import "./estilos/tabelas.css";
 import "./estilos/agenda.css";
+import "./estilos/financeiro.css";
 
 createRoot(document.getElementById("raiz")).render(<App />);

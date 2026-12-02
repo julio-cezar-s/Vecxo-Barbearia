@@ -1,0 +1,41 @@
+/* Aba Financeiro */
+.fin-barra { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; }
+.fin-mes { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.fin-mes strong { display: inline-block; min-width: 10.5rem; text-align: center; letter-spacing: .06em; }
+.fin-mes strong::first-letter { text-transform: uppercase; }
+.fin-visoes { display: flex; flex-wrap: wrap; gap: .4rem; }
+.fin-visao { min-height: 42px; padding: 0 1rem; border-radius: var(--raio); border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: 700 .8rem var(--font-body); cursor: pointer; transition: border-color .3s ease, color .3s ease; }
+.fin-visao:hover { border-color: var(--gold); color: var(--gold-claro); }
+.fin-visao.ativa { border-color: var(--gold); color: var(--accent-texto); background: rgba(212, 175, 55, .1); }
+.fin-carregando { opacity: .55; transition: opacity .2s ease; }
+
+.adm-contadores.fin { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.adm-contadores.fin .adm-contador strong { font-size: clamp(1.4rem, 5vw, 1.9rem); overflow-wrap: anywhere; }
+.adm-contadores.fin .adm-contador strong small { font-size: .95rem; font-family: var(--font-body); -webkit-text-fill-color: var(--muted); }
+.adm-contadores.fin .adm-contador small { color: var(--muted); font-size: .78rem; }
+.adm-contador.negativo strong { background: none; color: var(--danger); -webkit-text-fill-color: var(--danger); }
+
+.fin-nota { margin: 0 0 1.2rem; max-width: 70ch; }
+.fin-duas { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+@media (max-width: 860px) { .fin-duas { grid-template-columns: 1fr; } }
+.fin-barras { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+.fin-barra-texto { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .3rem; }
+.fin-barra-texto span { overflow-wrap: anywhere; }
+.fin-trilho { height: 8px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
+.fin-preenchido { height: 100%; background: var(--gold-metal); border-radius: 999px; }
+.fin-barras small, .fin-tabela small { color: var(--muted); }
+.fin-tabela { min-width: 560px; }
+
+.fin-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1rem 0; }
+.fin-grade .largo { grid-column: 1 / -1; }
+@media (max-width: 760px) { .fin-grade { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 440px) { .fin-grade { grid-template-columns: 1fr; } }
+.fin-erros { list-style: disc; padding-left: 1.2rem; margin: 0 0 1rem; display: grid; gap: .2rem; }
+.fin-lanc { gap: .6rem; }
+.fin-valor { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fin-valor.ganho { color: var(--ok); }
+.fin-valor.gasto { color: var(--danger); }
+.fin-valor.investimento { color: var(--accent-texto); }
+.adm-selo.fin-ganho { color: var(--ok); border-color: var(--ok); }
+.adm-selo.fin-gasto { color: var(--danger); border-color: var(--danger); }
+.adm-selo.fin-investimento { color: var(--accent-texto); border-color: var(--gold); }

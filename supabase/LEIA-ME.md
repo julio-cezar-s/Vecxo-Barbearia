@@ -13,6 +13,7 @@ Banco de dados e regras de segurança do site. Nenhum arquivo daqui vai para o n
    5. `06-protecao-agendamento.sql` (**obrigatório**: garante a configuração do negócio e liga a proteção contra spam; o `05-remover-exemplos.sql` só é preciso se você já rodou uma versão antiga do `03`)
    6. `07-vagas.sql` (aba **Vagas** do painel e seção "Trabalhe conosco" do site; sem ele o resto continua funcionando)
    7. `09-notificacoes.sql` (avisos no celular de agendamento novo e cancelado; precisa também da função `notificar-agendamento`, abaixo)
+   8. `10-financeiro.sql` (aba **Financeiro** do painel: ganhos, gastos, investimentos e consumo; sem ele o resto continua funcionando)
 3. **Desligar cadastro aberto**: em *Authentication* > *Sign In / Providers*, desative **Allow new users to sign up**.
 4. **Criar os dois administradores**: em *Authentication* > *Users* > *Add user* > *Create new user*, informe e-mail e senha e marque *Auto Confirm User*. Faça isso para o Julio e para o Caynã.
 5. **Registrar os administradores**: no SQL Editor, troque os e-mails e execute:
@@ -64,6 +65,15 @@ Quando entra um agendamento novo ou um é cancelado, um gatilho do banco chama a
 - Não há segredos para configurar à mão: a senha do gatilho e as chaves de envio ficam na tabela `notificacao_config`, que só o servidor lê e que é criada sozinha.
 - Quem cancela não é avisado do próprio cancelamento; os outros aparelhos são.
 - No celular, o aplicativo precisa suportar notificações web (Chrome ou app instalado pelo Chrome). Um APK que seja só uma janela de navegador (WebView) pode não suportar.
+
+### Financeiro (`10`)
+
+Cria duas tabelas, `financeiro_lancamentos` (ganhos, gastos e investimentos) e `financeiro_consumo` (energia, água, lâminas etc.). Só administradores leem e gravam (regra `eh_admin()`); o visitante do site não tem acesso nenhum.
+
+- Lucro = ganhos − gastos. Caixa = lucro − investimentos. O painel compara cada mês com o anterior.
+- O consumo (quantidade usada, custo opcional) é só informativo e **não entra no saldo**. O que foi pago (conta de luz, compra de lâminas) deve ser lançado como gasto.
+- Os atendimentos concluídos da agenda aparecem apenas como conferência; só entra nas contas o que for lançado como ganho.
+- Os dois administradores (Julio e Alves) enxergam os mesmos dados.
 
 ## Atenção
 
