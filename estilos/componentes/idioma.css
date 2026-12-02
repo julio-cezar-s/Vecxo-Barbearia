@@ -1,0 +1,10 @@
+/* Botão e menu de idioma no cabeçalho (scripts/nucleo/idioma.js) */
+.idioma { position: relative; }
+.idioma-menu { position: absolute; z-index: 40; right: 0; top: calc(100% + 8px); min-width: 12.5rem; margin: 0; padding: .35rem; list-style: none; background: var(--surface); color: var(--fg); border: 1px solid var(--line-forte); border-radius: 6px; box-shadow: var(--sombra), var(--brilho); animation: entrar .2s ease both; }
+.idioma-menu[hidden] { display: none; }
+.idioma-menu button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .7rem .8rem; border: 0; border-radius: var(--raio); background: transparent; color: inherit; font: inherit; font-size: .92rem; text-align: left; cursor: pointer; transition: background-color .2s ease; }
+.idioma-menu button:hover, .idioma-menu button:focus-visible { background: var(--surface-2); outline: none; }
+.idioma-menu button.ativo { color: var(--accent-texto); font-weight: 700; }
+.idioma-menu button.ativo::after { content: "✓"; }
+@media (max-width: 420px) { .idioma-menu { position: fixed; right: 12px; left: 12px; top: 72px; min-width: 0; } }
+@media (prefers-reduced-motion: reduce) { .idioma-menu { animation: none; } }

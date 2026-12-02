@@ -7,9 +7,10 @@
     "instalar": "npm --prefix painel install",
     "painel": "npm --prefix painel run dev",
     "build": "node ferramentas/montar-site.mjs",
-    "teste": "node testes/site/agendamento.teste.mjs",
+    "teste": "node testes/site/agendamento.teste.mjs && node testes/site/idioma.teste.mjs",
     "teste:banco": "bash testes/banco/rodar.sh",
-    "teste:painel": "node testes/painel/sw.teste.mjs"
+    "teste:painel": "node testes/painel/sw.teste.mjs",
+    "teste:idioma": "node testes/site/idioma.teste.mjs"
   },
   "devDependencies": {
     "jsdom": "^26.1.0"
