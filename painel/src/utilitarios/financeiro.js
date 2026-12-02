@@ -36,12 +36,12 @@ export function lerCentavos(texto) {
     s = s.split(milhar).join("").replace(decimal, ".");
   } else if (temVirgula) {
     if ((s.match(/,/g) || []).length > 1) {
-      if (!/^\d{1,3}(,\d{3})+$/.test(s)) return null;
+      if (!/^[1-9]\d{0,2}(,\d{3})+$/.test(s)) return null;
       s = s.replace(/,/g, "");
     } else s = s.replace(",", ".");
   } else if (temPonto) {
-    if ((s.match(/\./g) || []).length > 1 || /^\d{1,3}\.\d{3}$/.test(s)) {
-      if (!/^\d{1,3}(\.\d{3})+$/.test(s)) return null;
+    if ((s.match(/\./g) || []).length > 1 || /^[1-9]\d{0,2}\.\d{3}$/.test(s)) {
+      if (!/^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) return null;
       s = s.replace(/\./g, "");
     }
   }
@@ -61,7 +61,7 @@ export function lerQuantidade(texto) {
   let s = String(texto ?? "").replace(/\s/g, "");
   if (!s || !/^[\d.,]+$/.test(s)) return null;
   if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
-  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+  else if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
   if (!/^\d+(\.\d{1,3})?$/.test(s)) return null;
   const n = Number(s);
   return n > 0 && n <= 1e9 ? n : null;

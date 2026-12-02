@@ -48,6 +48,18 @@ igual("quantidade 0,125 (3 casas)", lerQuantidade("0,125"), 0.125);
 igual("quantidade 0 não vale", lerQuantidade("0"), null);
 igual("quantidade 4 casas não vale", lerQuantidade("0,1234"), null);
 igual("quantidade texto não vale", lerQuantidade("dez"), null);
+/* ponto com zero à esquerda é decimal, nunca milhar (antes "0.750" virava 750) */
+igual("quantidade 0.750 (ponto decimal) -> 0.75", lerQuantidade("0.750"), 0.75);
+igual("quantidade 0.125 (ponto decimal) -> 0.125", lerQuantidade("0.125"), 0.125);
+igual("quantidade 0.5 -> 0.5", lerQuantidade("0.5"), 0.5);
+igual("quantidade 1.500 continua milhar -> 1500", lerQuantidade("1.500"), 1500);
+igual("quantidade 12.345.678 -> 12345678", lerQuantidade("12.345.678"), 12345678);
+igual("quantidade 01.500 é decimal (1.5), não milhar", lerQuantidade("01.500"), 1.5);
+igual("valor 0.500 não vira R$ 500 (recusa)", lerValor("0.500"), null);
+igual("valor 0.50 -> 0.5", lerValor("0.50"), 0.5);
+igual("valor 0.5 -> 0.5", lerValor("0.5"), 0.5);
+igual("valor 1.500 continua milhar -> 1500", lerValor("1.500"), 1500);
+igual("valor 0,500,000 não vale", lerValor("0,500,000"), null);
 igual("custo vazio = sem custo", lerCusto(""), null);
 igual("custo só espaços = sem custo", lerCusto("   "), null);
 igual("custo 410,20", lerCusto("410,20"), 410.2);
