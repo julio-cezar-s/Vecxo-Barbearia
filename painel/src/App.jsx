@@ -76,10 +76,17 @@ function Painel() {
 }
 
 function Conteudo() {
-  const { carregando, sessao, admin, sair } = useAutenticacao();
+  const { carregando, sessao, admin, erroAdmin, verificarDeNovo, sair } = useAutenticacao();
 
   if (carregando) return <Mensagem titulo="Carregando…"><p>Verificando seu acesso.</p></Mensagem>;
   if (!sessao) return <Login />;
+  if (erroAdmin) {
+    return (
+      <Mensagem titulo="Não foi possível verificar" acao={<><button className="btn primary" onClick={verificarDeNovo}>Tentar de novo</button> <button className="btn" onClick={sair}>Sair</button></>}>
+        <p>{erroAdmin}</p>
+      </Mensagem>
+    );
+  }
   if (admin === null) return <Mensagem titulo="Carregando…"><p>Verificando suas permissões.</p></Mensagem>;
   if (!admin) {
     return (

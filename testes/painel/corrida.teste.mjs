@@ -1,17 +1,11 @@
 /* Regressão: respostas antigas não podem sobrescrever as novas.
    Monta de verdade o Financeiro e o useAgendamentos (React + jsdom), troca só o acesso ao banco
    e devolve as respostas FORA DE ORDEM, como acontece com internet lenta. */
-import { createRequire } from "node:module";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { JSDOM } from "jsdom";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { carregarPacote } from "./ajuda-pacote.mjs";
 
 const aqui = dirname(fileURLToPath(import.meta.url));
-const painel = resolve(aqui, "../../painel");
-const requirePainel = createRequire(join(painel, "package.json"));
-const { build } = await import(pathToFileURL(requirePainel.resolve("vite")).href);
 
 let ok = 0, falhas = 0;
 function chk(nome, condicao, detalhe) {
@@ -19,59 +13,8 @@ function chk(nome, condicao, detalhe) {
   else { falhas++; console.log("FAIL | " + nome + (detalhe ? " -> " + detalhe : "")); }
 }
 
-/* Troca os módulos que falam com o Supabase pelos simulados. */
-const simulados = {
-  "/dados/consultas.js": join(aqui, "simulados/consultas.js"),
-  "/configuracao/supabase.js": join(aqui, "simulados/supabase.js")
-};
-const trocarBanco = {
-  name: "trocar-banco",
-  enforce: "pre",
-  async resolveId(origem, importador, opcoes) {
-    if (!importador) return null;
-    if (!/\.\.?\//.test(origem)) return null;
-    const r = await this.resolve(origem, importador, { ...opcoes, skipSelf: true });
-    const id = r && r.id.replace(/\\/g, "/");
-    const chave = id && Object.keys(simulados).find((k) => id.endsWith(k) && id.includes("/painel/src/"));
-    return chave ? simulados[chave] : null;
-  }
-};
-
-const saida = await build({
-  configFile: false,
-  root: painel,
-  logLevel: "silent",
-  plugins: [trocarBanco],
-  /* pacotes usados pelo arquivo de entrada (que fica fora do painel) saem do node_modules do painel */
-  resolve: { alias: ["react", "react/jsx-runtime", "react/jsx-dev-runtime", "react-dom", "react-dom/client"].map((nome) => ({
-    find: new RegExp("^" + nome.replace("/", "\\/") + "$"), replacement: requirePainel.resolve(nome)
-  })) },
-  define: { "process.env.NODE_ENV": '"development"', __SUPABASE_URL__: '"x"', __SUPABASE_CHAVE__: '"x"' },
-  oxc: { jsx: { runtime: "automatic" } },
-  build: {
-    write: false, minify: false,
-    lib: { entry: join(aqui, "corrida.entrada.jsx"), formats: ["es"], fileName: "pacote" }
-  }
-});
-const pacote = [].concat(saida).flatMap((s) => s.output).find((o) => o.type === "chunk");
-const pasta = mkdtempSync(join(tmpdir(), "corrida-"));
-const arquivo = join(pasta, "pacote.mjs");
-
-/* Navegador de mentira antes de carregar o React. */
-const dom = new JSDOM('<!doctype html><div id="raiz"></div>', { url: "http://localhost/administrador/", pretendToBeVisual: true });
-globalThis.window = dom.window;
-globalThis.document = dom.window.document;
-Object.defineProperty(globalThis, "navigator", { value: dom.window.navigator, configurable: true });
-for (const k of ["HTMLElement", "Node", "Event", "MouseEvent", "SVGElement"]) globalThis[k] = dom.window[k];
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-dom.window.scrollTo = () => {};
-
-writeFileSync(arquivo, pacote.code);
-const { createRoot, Financeiro, ListaAgendamentos, filas, act, React } = await import(pathToFileURL(arquivo).href);
-
-const esperar = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
-const clicar = (el) => act(async () => { el.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true })); });
-const botao = (rotulo) => [...document.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === rotulo || b.textContent.trim() === rotulo);
+const { modulo, dom, act, esperar, clicar, botao } = await carregarPacote(join(aqui, "corrida.entrada.jsx"));
+const { createRoot, Financeiro, ListaAgendamentos, filas, React } = modulo;
 
 /* ---------- Financeiro: trocar de mês duas vezes e responder fora de ordem ---------- */
 {

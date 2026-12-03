@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "../configuracao/supabase.js";
 import { encerrarSessao } from "../utilitarios/sessao.js";
+import { mensagemDeLogin, verificarAdmin } from "../utilitarios/permissao.js";
 
 const Contexto = createContext(null);
 
@@ -12,29 +13,38 @@ export function useAutenticacao() {
 export function ProvedorAutenticacao({ children }) {
   const [carregando, setCarregando] = useState(true);
   const [sessao, setSessao] = useState(null);
-  const [admin, setAdmin] = useState(null); // null = ainda verificando
+  const [admin, setAdmin] = useState(null); // null = ainda verificando (ou não deu para verificar: veja erroAdmin)
+  const [erroAdmin, setErroAdmin] = useState(""); // texto quando a verificação falhou (rede, servidor)
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSessao(data.session);
-      setCarregando(false);
-    });
+    supabase.auth.getSession()
+      .then(({ data }) => setSessao(data.session))
+      .catch(() => setSessao(null)) /* sem ler a sessão: mostra o login em vez de ficar preso em "Carregando" */
+      .finally(() => setCarregando(false));
     const { data } = supabase.auth.onAuthStateChange((_evento, nova) => setSessao(nova));
     return () => data.subscription.unsubscribe();
   }, []);
 
   const idUsuario = sessao?.user?.id;
   useEffect(() => {
-    if (!idUsuario) { setAdmin(null); return; }
+    setAdmin(null);
+    setErroAdmin("");
+    if (!idUsuario) return;
     let cancelado = false;
-    supabase.from("administradores").select("user_id").eq("user_id", idUsuario).maybeSingle()
-      .then(({ data }) => { if (!cancelado) setAdmin(Boolean(data)); });
+    verificarAdmin(supabase, idUsuario).then((r) => {
+      if (cancelado) return;
+      if (r.erro) setErroAdmin(r.erro);
+      else setAdmin(r.admin);
+    });
     return () => { cancelado = true; };
-  }, [idUsuario]);
+  }, [idUsuario, tentativa]);
+
+  const verificarDeNovo = () => setTentativa((t) => t + 1);
 
   async function entrar(email, senha) {
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: senha });
-    if (error) throw new Error("E-mail ou senha incorretos.");
+    if (error) throw new Error(mensagemDeLogin(error));
   }
 
   async function sair() {
@@ -43,7 +53,7 @@ export function ProvedorAutenticacao({ children }) {
   }
 
   return (
-    <Contexto.Provider value={{ carregando, sessao, admin, entrar, sair }}>
+    <Contexto.Provider value={{ carregando, sessao, admin, erroAdmin, verificarDeNovo, entrar, sair }}>
       {children}
     </Contexto.Provider>
   );

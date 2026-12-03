@@ -24,5 +24,8 @@ export async function listarAgendamentos(de, ate) {
   });
 }
 
+/* O painel só chega a pedir os dados depois de confirmar que é admin; aqui nunca responde. */
+export const carregarTudo = () => new Promise(() => {});
+
 const nada = async () => {};
 export const salvarLancamento = nada, excluirLancamento = nada, salvarConsumo = nada, excluirConsumo = nada;
