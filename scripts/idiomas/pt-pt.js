@@ -172,6 +172,7 @@ Navalha.idiomas = Navalha.idiomas || {};
       "Telefone usado no agendamento": "Telefone usado na marcação",
       "Nota para o barbeiro": "Nota para o barbeiro",
       "Nota para o serviço": "Nota para o serviço",
+      "Conte como foi seu atendimento": "Conte como foi o seu atendimento",
       "Comentário (opcional)": "Comentário (opcional)",
       "Conte como foi seu atendimento": "Conte-nos como foi o seu atendimento",
       "Sem links nem telefones. Aparece só o seu primeiro nome.": "Sem ligações nem telefones. Aparece apenas o seu primeiro nome.",

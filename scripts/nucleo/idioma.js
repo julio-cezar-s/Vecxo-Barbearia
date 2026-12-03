@@ -106,7 +106,11 @@
   function varrer(no, forcar) {
     if (no.nodeType === 3) { traduzirTexto(no, forcar); return; }
     if (no.nodeType !== 1) return;
-    if (no.matches(IGNORADOS)) return;
+    if (no.matches(IGNORADOS)) {
+      /* O conteúdo do campo de texto é do cliente e não se traduz, mas o placeholder dele é texto da página. */
+      if (no.matches("textarea") && !no.closest('[translate="no"]')) ATRIBUTOS.forEach(function (a) { traduzirAtributo(no, a, forcar); });
+      return;
+    }
     var pai = no.parentElement;
     if (pai && pai.closest(IGNORADOS + ",[" + BLOCO + "]")) return;
     ATRIBUTOS.forEach(function (a) { traduzirAtributo(no, a, forcar); });

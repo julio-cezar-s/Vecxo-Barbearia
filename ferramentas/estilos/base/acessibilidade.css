@@ -1,8 +1,0 @@
-/* Respeita quem prefere menos movimento */
-@media (prefers-reduced-motion: reduce) {
-  .pole, .hero .anima, .hero-logo { animation: none !important; }
-  html { scroll-behavior: auto; }
-  .btn, .card, .pro, .form, .summary, .price-row, details, .chip { transition: none !important; }
-  .btn.primary::after { display: none; }
-  .js-revelar [data-revelar] { opacity: 1 !important; transform: none !important; transition: none !important; }
-}

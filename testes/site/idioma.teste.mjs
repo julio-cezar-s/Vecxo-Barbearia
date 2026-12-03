@@ -147,6 +147,7 @@ const cenarios = [
     chk("I18 atributos traduzidos (placeholder e aria-label)", p.$("fName").getAttribute("placeholder") === "What should we call you?" && p.$("shareBtn").getAttribute("aria-label") === "Share the barbershop website");
     chk("I19 botão do seletor de serviço mostra o nome em inglês", /Choose|Men's haircut|No preference|Sem|Corte/.test(p.$("fService").parentNode.textContent) && /No preference/.test(p.$("fBarber").parentNode.textContent), p.$("fBarber").parentNode.textContent.slice(0, 120));
     chk("I19b botão do seletor: descrição e duração juntas ('descrição · 40 min') também traduzidas", /Scissors and clippers, finished with a razor\. · 40 min/.test(p.$("fService").parentNode.textContent), p.$("fService").parentNode.textContent.slice(0, 200));
+    chk("I18b placeholder do comentário da avaliação (textarea) traduzido", p.$("avComentario").getAttribute("placeholder") === "Tell us how your visit went", p.$("avComentario").getAttribute("placeholder"));
     chk("I20 termos: frase com negrito no meio ficou inteira", /<strong>2 hours in advance<\/strong>/.test(p.$("termos").innerHTML));
     chk("I21 link dentro do bloco continua funcionando", p.doc.querySelector('.aceite a').getAttribute("href") === "#/termos" && /Terms of use/.test(p.doc.querySelector(".aceite a").textContent));
     await p.win.Navalha.idioma.definir("pt-BR");
