@@ -130,6 +130,8 @@ Navalha.idiomas = Navalha.idiomas || {};
       "Número de telefone incorreto. Digite o DDD e o número, por exemplo (69) 99273-6701.": "Incorrect phone number. Enter the area code and number, for example (69) 99273-6701.",
       "Informe seu telefone com DDD.": "Enter your phone number with area code.",
       "Agendamento recebido.": "Booking received.",
+      "Essa data já passou. Escolha a partir de hoje.": "That date has already passed. Choose today or later.",
+      "Só aceitamos agendamentos até 60 dias à frente. Escolha uma data mais próxima.": "We only take bookings up to 60 days ahead. Choose a closer date.",
       "Não há mais horários livres neste dia. Escolha outra data.": "There are no free times left on this day. Choose another date.",
       "Não foi possível agendar agora. Tente de novo ou envie pelo WhatsApp.": "We couldn't book right now. Try again or send it on WhatsApp.",
       "Muitas tentativas em pouco tempo. Aguarde alguns minutos ou chame a barbearia no WhatsApp.": "Too many attempts in a short time. Wait a few minutes or message the barbershop on WhatsApp.",

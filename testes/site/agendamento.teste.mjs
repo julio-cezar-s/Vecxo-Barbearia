@@ -513,6 +513,23 @@ const cenarios = [
       ["horarios", "contato"].every((id) => { const t = [...p.doc.querySelectorAll("#" + id + " h2, #" + id + " h3")]; return t.length === 0 || t[0].tagName === "H2"; }));
     chk("S99 sem erros de script", p.errosScript.length === 0, p.errosScript.join("|"));
   }],
+  ["Data digitada fora do intervalo permitido", async () => {
+    const p = await abrir(); await dormir(250);
+    const ev = (el, t) => el.dispatchEvent(new p.win.Event(t, { bubbles: true }));
+    const horarios = () => [...p.$("fTime").options].filter((o) => o.value).length;
+    const usar = async (dia) => { p.$("fDate").value = dia; ev(p.$("fDate"), "change"); await dormir(150); };
+
+    await usar(proximoDiaUtil());
+    chk("S110 data válida oferece horários", horarios() > 0, String(horarios()));
+    await usar("2020-01-06");
+    chk("S111 data no passado (digitada à mão) não oferece horários", horarios() === 0, String(horarios()));
+    chk("S112 data no passado mostra aviso claro", /data|dia/i.test(p.$("formWarn").textContent) && p.$("formWarn").textContent.length > 5, p.$("formWarn").textContent);
+    await usar("2099-01-05");
+    chk("S113 data além dos 60 dias não oferece horários", horarios() === 0, String(horarios()));
+    chk("S114 o botão de agendar fica desativado com data inválida", p.$("bookBtn") ? p.$("bookBtn").disabled : true);
+    await usar(proximoDiaUtil());
+    chk("S115 voltar a uma data válida volta a oferecer horários", horarios() > 0, String(horarios()));
+  }],
   ["Data de 'hoje' no fuso da barbearia", async () => {
     // 2026-12-01 02:30 UTC = 2026-11-30 22:30 em Porto Velho; o aparelho está em Tóquio (já dia 01/12 11:30)
     const p = await abrir({ agora: "2026-12-01T02:30:00Z" });

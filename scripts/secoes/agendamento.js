@@ -172,6 +172,15 @@
       return;
     }
 
+    /* Data digitada à mão pode escapar do min/max do campo (o navegador só avisa ao enviar). Não oferece horário. */
+    if (campoData.value < campoData.min || campoData.value > campoData.max) {
+      $("formWarn").textContent = erroEnvio || (campoData.value < campoData.min
+        ? "Essa data já passou. Escolha a partir de hoje."
+        : "Só aceitamos agendamentos até 60 dias à frente. Escolha uma data mais próxima.");
+      if (seletorHora) seletorHora.atualizar();
+      return;
+    }
+
     if (usaBanco && ocupados[campoData.value] === undefined) {
       vazio.textContent = "Carregando horários…";
       horaLembrada = anterior;

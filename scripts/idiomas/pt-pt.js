@@ -124,6 +124,8 @@ Navalha.idiomas = Navalha.idiomas || {};
       "Número de telefone incorreto. Digite o DDD e o número, por exemplo (69) 99273-6701.": "Número de telefone incorreto. Introduza o indicativo e o número, por exemplo (69) 99273-6701.",
       "Informe seu telefone com DDD.": "Indique o seu telefone com indicativo.",
       "Agendamento recebido.": "Marcação recebida.",
+      "Essa data já passou. Escolha a partir de hoje.": "Essa data já passou. Escolha a partir de hoje.",
+      "Só aceitamos agendamentos até 60 dias à frente. Escolha uma data mais próxima.": "Só aceitamos marcações até 60 dias à frente. Escolha uma data mais próxima.",
       "Não há mais horários livres neste dia. Escolha outra data.": "Já não há horas livres neste dia. Escolha outra data.",
       "Não foi possível agendar agora. Tente de novo ou envie pelo WhatsApp.": "Não foi possível marcar agora. Tente novamente ou envie pelo WhatsApp.",
       "Muitas tentativas em pouco tempo. Aguarde alguns minutos ou chame a barbearia no WhatsApp.": "Demasiadas tentativas em pouco tempo. Aguarde alguns minutos ou contacte a barbearia pelo WhatsApp.",
