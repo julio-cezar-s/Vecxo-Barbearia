@@ -23,11 +23,11 @@
   <meta name="apple-mobile-web-app-title" content="Vecxo">
   <meta name="description" content="Barbearia em Cacoal, Rondônia. Preços de corte e barba, profissionais, agendamento por WhatsApp e contato.">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- As fontes são carregadas por scripts/nucleo/fontes.js, para não travar a abertura em internet lenta -->
-  <script src="scripts/nucleo/fontes.js" defer></script>
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap"></noscript>
+  <!-- Fontes hospedadas no próprio site (nada é pedido ao Google). O texto aparece na hora com a fonte do aparelho
+       e troca quando elas chegam (font-display: swap). Só os arquivos "latin" são pré-carregados. -->
+  <link rel="preload" href="estilos/fontes/cinzel-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="estilos/fontes/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="estilos/fontes/fontes.css">
 
   <!-- Estilos (a ordem importa) -->
   <link rel="stylesheet" href="estilos/base/variaveis.css">
