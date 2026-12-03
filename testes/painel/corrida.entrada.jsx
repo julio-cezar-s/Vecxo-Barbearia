@@ -3,6 +3,7 @@ import * as React from "react";
 import { createRoot } from "react-dom/client";
 import Financeiro from "../../painel/src/paginas/Financeiro.jsx";
 import { useAgendamentos } from "../../painel/src/dados/useAgendamentos.js";
+import { usePendentes } from "../../painel/src/dados/usePendentes.js";
 import { filas } from "./simulados/consultas.js";
 
 function ListaAgendamentos({ expor }) {
@@ -12,5 +13,11 @@ function ListaAgendamentos({ expor }) {
   return <ul>{linhas.map((l) => <li key={l.id}>{l.id}</li>)}</ul>;
 }
 
-export { React, createRoot, Financeiro, ListaAgendamentos, filas };
+function SeloPendentes({ expor }) {
+  const { pendentes, atualizar } = usePendentes();
+  expor(atualizar);
+  return <b id="selo">{pendentes}</b>;
+}
+
+export { SeloPendentes, React, createRoot, Financeiro, ListaAgendamentos, filas };
 export const act = React.act;

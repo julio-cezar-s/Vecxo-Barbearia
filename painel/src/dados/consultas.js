@@ -154,6 +154,17 @@ export async function listarAgendamentos(de, ate) {
   return checar(await consulta) || [];
 }
 
+/* Quantos pedidos ainda esperam resposta (só de agora em diante: pedido pendente de dia que já passou não é novidade). */
+export async function contarPendentes() {
+  const { count, error } = await supabase
+    .from("agendamentos")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "pendente")
+    .gte("inicio", new Date().toISOString());
+  if (error) throw new Error(error.message);
+  return count || 0;
+}
+
 export async function mudarStatus(id, status) {
   checar(await supabase.from("agendamentos").update({ status }).eq("id", id));
 }

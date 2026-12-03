@@ -2,7 +2,7 @@
    Cada consulta fica "pendente" numa fila e o teste decide quando e em que ordem responder. */
 import { somarMeses } from "../../../painel/src/utilitarios/financeiro.js";
 
-export const filas = { lancamentos: [], agendamentos: [] };
+export const filas = { lancamentos: [], agendamentos: [], pendentes: [] };
 
 /* Lançamentos: devolve uma linha dentro do mês exibido, marcada com "CAT:AAAA-MM",
    para o teste saber de qual mês é a resposta que ficou na tela. */
@@ -21,6 +21,12 @@ export async function listarAgendamentos(de, ate) {
   if (!globalThis.__agendamentosPendentes) return [];
   return new Promise((resolve) => {
     filas.agendamentos.push({ de, ate, responder: () => resolve([{ id: "a-" + (de ? de.getTime() : 0) }]) });
+  });
+}
+
+export function contarPendentes() {
+  return new Promise((resolve, reject) => {
+    filas.pendentes.push({ responder: (n) => resolve(n), falhar: () => reject(new Error("rede")) });
   });
 }
 

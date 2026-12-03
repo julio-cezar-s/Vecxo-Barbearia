@@ -16,6 +16,7 @@ import Avaliacoes from "./paginas/Avaliacoes.jsx";
 import Financeiro from "./paginas/Financeiro.jsx";
 import Reserva from "./paginas/Reserva.jsx";
 import { carregarTudo } from "./dados/consultas.js";
+import { usePendentes } from "./dados/usePendentes.js";
 
 const ABAS = [
   ["inicio", "Resumo"],
@@ -35,6 +36,7 @@ function Painel() {
   const [dados, setDados] = useState(null);
   const [versao, setVersao] = useState(0);
   const [erro, setErro] = useState("");
+  const { pendentes, atualizar: atualizarPendentes } = usePendentes();
 
   /* Cada recarga troca a "versão", e as páginas recomeçam com os dados novos do banco. */
   const recarregar = useCallback(async () => {
@@ -56,7 +58,7 @@ function Painel() {
 
   const pagina = {
     inicio: <Inicio dados={dados} aoVerAgenda={() => setAba("agendamentos")} />,
-    agendamentos: <Agendamentos dados={dados} />,
+    agendamentos: <Agendamentos dados={dados} aoMudar={atualizarPendentes} />,
     negocio: <Negocio dados={dados} recarregar={recarregar} />,
     horarios: <Horarios dados={dados} recarregar={recarregar} />,
     servicos: <Servicos dados={dados} recarregar={recarregar} />,
@@ -69,7 +71,7 @@ function Painel() {
 
   return (
     <>
-      <Topo abas={ABAS} aba={aba} aoTrocar={setAba} />
+      <Topo abas={ABAS} aba={aba} aoTrocar={setAba} pendentes={pendentes} />
       <main className="adm-conteudo" key={aba + versao}>{pagina}</main>
     </>
   );

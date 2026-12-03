@@ -14,7 +14,7 @@ function chk(nome, condicao, detalhe) {
 }
 
 const { modulo, dom, act, esperar, clicar, botao } = await carregarPacote(join(aqui, "corrida.entrada.jsx"));
-const { createRoot, Financeiro, ListaAgendamentos, filas, React } = modulo;
+const { createRoot, Financeiro, ListaAgendamentos, SeloPendentes, filas, React } = modulo;
 
 /* ---------- Financeiro: trocar de mês duas vezes e responder fora de ordem ---------- */
 {
@@ -59,6 +59,32 @@ const { createRoot, Financeiro, ListaAgendamentos, filas, React } = modulo;
 
   const itens = [...document.querySelectorAll("li")].map((l) => l.textContent);
   chk("useAgendamentos: fica a lista do período novo", itens.join() === "a-" + nova.de.getTime(), itens.join());
+  await act(async () => raiz.unmount());
+}
+
+/* ---------- usePendentes: selo da aba Agendamentos ---------- */
+{
+  document.body.innerHTML = '<div id="raiz"></div>';
+  let atualizar;
+  const selo = () => document.getElementById("selo").textContent;
+  const raiz = createRoot(document.getElementById("raiz"));
+  await act(async () => raiz.render(React.createElement(SeloPendentes, { expor: (f) => { atualizar = f; } })));
+  await esperar();
+  chk("usePendentes: pede a contagem ao abrir", filas.pendentes.length === 1, String(filas.pendentes.length));
+  await act(async () => { filas.pendentes[0].responder(3); await new Promise((r) => setTimeout(r, 0)); });
+  chk("usePendentes: mostra 3 pendentes", selo() === "3", selo());
+
+  /* depois de confirmar um pedido: duas consultas em voo, a antiga responde por último */
+  await act(async () => { atualizar(); atualizar(); });
+  const [velha, nova] = filas.pendentes.slice(1, 3);
+  await act(async () => { nova.responder(1); await new Promise((r) => setTimeout(r, 0)); });
+  await act(async () => { velha.responder(3); await new Promise((r) => setTimeout(r, 0)); });
+  chk("usePendentes: resposta antiga não volta o número para 3", selo() === "1", selo());
+
+  /* falha de rede mantém o número */
+  await act(async () => { atualizar(); });
+  await act(async () => { filas.pendentes[3].falhar(); await new Promise((r) => setTimeout(r, 0)); });
+  chk("usePendentes: falha de rede mantém o selo anterior", selo() === "1", selo());
   await act(async () => raiz.unmount());
 }
 

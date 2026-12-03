@@ -32,7 +32,7 @@ function intervalo(periodo, hoje, fuso) {
   }
 }
 
-export default function Agendamentos({ dados }) {
+export default function Agendamentos({ dados, aoMudar }) {
   const fuso = dados.config.fuso_horario;
   const avisar = useAviso();
   const [periodo, setPeriodo] = useState("7dias");
@@ -52,6 +52,7 @@ export default function Agendamentos({ dados }) {
     try {
       await acao();
       await recarregar();
+      if (aoMudar) aoMudar(); /* o selo da aba acompanha a mudança de situação */
     } catch (e) {
       avisar(e.message);
     } finally {
