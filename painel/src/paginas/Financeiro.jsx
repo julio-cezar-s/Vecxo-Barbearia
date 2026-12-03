@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { listarAgendamentos, listarConsumo, listarLancamentos } from "../dados/consultas.js";
 import { diaNoFuso, inicioDoDia } from "../utilitarios/formatar.js";
 import { limitesDoMes, mesDoDia, nomeDoMes, somarMeses } from "../utilitarios/financeiro.js";
@@ -16,12 +16,20 @@ export default function Financeiro({ dados }) {
   const [estado, setEstado] = useState({ carregando: true, ok: true, semTabela: false, erro: "" });
   const [info, setInfo] = useState({ lanc: [], lancAnt: [], cons: [], consAnt: [], concluidos: null });
 
+  /* Cada carga recebe um número; só a mais recente pode mexer na tela.
+     Sem isso, ao trocar de mês depressa, a resposta do mês antigo chegava depois e
+     aparecia sob o nome do mês novo. */
+  const pedido = useRef(0);
+
   const carregar = useCallback(async () => {
+    const meu = ++pedido.current;
+    const velho = () => meu !== pedido.current;
     const anterior = limitesDoMes(somarMeses(mes, -1));
     const atual = limitesDoMes(mes);
     try {
       /* Um mês e o anterior de uma vez só: o anterior serve para comparar. */
       const [l, c] = await Promise.all([listarLancamentos(anterior.de, atual.ate), listarConsumo(anterior.de, atual.ate)]);
+      if (velho()) return;
       const falha = !l.ok ? l : !c.ok ? c : null;
       if (falha) { setEstado({ carregando: false, ok: false, semTabela: falha.semTabela, erro: falha.erro }); return; }
       const doMes = (x) => x.data >= atual.de && x.data < atual.ate;
@@ -35,14 +43,20 @@ export default function Financeiro({ dados }) {
         concluidos = { quantidade: feitos.length, centavos: feitos.reduce((s, a) => s + Math.round(Number(a.servicos?.preco || 0) * 100), 0) };
       } catch { /* sem a informação extra, o resto da aba funciona */ }
 
+      if (velho()) return;
       setInfo({ lanc: l.linhas.filter(doMes), lancAnt: l.linhas.filter(doAnterior), cons: c.linhas.filter(doMes), consAnt: c.linhas.filter(doAnterior), concluidos });
       setEstado({ carregando: false, ok: true, semTabela: false, erro: "" });
     } catch (e) {
+      if (velho()) return;
       setEstado({ carregando: false, ok: false, semTabela: false, erro: e.message });
     }
   }, [mes, fuso]);
 
-  useEffect(() => { setEstado((s) => ({ ...s, carregando: true })); carregar(); }, [carregar]);
+  useEffect(() => {
+    setEstado((s) => ({ ...s, carregando: true }));
+    carregar();
+    return () => { pedido.current++; }; /* trocou de mês ou saiu da aba: descarta o que ainda estiver a caminho */
+  }, [carregar]);
 
   const eHoje = mes === mesDoDia(hoje);
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "../configuracao/supabase.js";
 import { listarAgendamentos } from "./consultas.js";
 
@@ -12,15 +12,23 @@ export function useAgendamentos(de, ate) {
   const chaveDe = de ? de.getTime() : 0;
   const chaveAte = ate ? ate.getTime() : 0;
 
+  /* Cada busca recebe um número; só a mais recente pode mexer na lista.
+     Intervalo, Realtime e troca de período disparam buscas em paralelo, e uma
+     resposta lenta do período antigo não pode sobrescrever a do novo. */
+  const pedido = useRef(0);
+
   const recarregar = useCallback(async () => {
+    const meu = ++pedido.current;
     try {
       const dados = await listarAgendamentos(chaveDe ? new Date(chaveDe) : null, chaveAte ? new Date(chaveAte) : null);
+      if (meu !== pedido.current) return;
       setLinhas(dados);
       setErro("");
     } catch (e) {
+      if (meu !== pedido.current) return;
       setErro(e.message);
     } finally {
-      setCarregando(false);
+      if (meu === pedido.current) setCarregando(false);
     }
   }, [chaveDe, chaveAte]);
 
@@ -33,6 +41,7 @@ export function useAgendamentos(de, ate) {
       .on("postgres_changes", { event: "*", schema: "public", table: "agendamentos" }, recarregar)
       .subscribe();
     return () => {
+      pedido.current++; /* mudou o período ou saiu da tela: descarta o que ainda estiver a caminho */
       clearInterval(intervalo);
       supabase.removeChannel(canal);
     };
