@@ -43,7 +43,7 @@ await new Promise((r) => servidor.listen(0, "127.0.0.1", r));
 const base = "http://127.0.0.1:" + servidor.address().port;
 const navegador = await chromium.launch();
 
-async function percorrer(nome, caminho, passos) {
+async function percorrer(nome, caminho, passos, preparar) {
   const contexto = await navegador.newContext();
   const pagina = await contexto.newPage();
   const violacoes = [], erros = [];
@@ -54,6 +54,7 @@ async function percorrer(nome, caminho, passos) {
   pagina.on("console", (m) => { if (/Content Security Policy|Refused to/i.test(m.text())) violacoes.push(m.text().slice(0, 200)); });
   pagina.on("pageerror", (e) => erros.push(e.message));
   await pagina.route("**/*", (rota) => rota.request().url().startsWith(base) ? rota.continue() : rota.abort());
+  if (preparar) await preparar(pagina, contexto);
   await pagina.goto(base + caminho, { waitUntil: "load" });
   await pagina.waitForTimeout(600);
   const url = pagina.url();
@@ -81,6 +82,44 @@ const site = await percorrer("site", "/", async (p) => {
 });
 chk("site: o script que ficou fora do HTML ativou as telas (js-telas + data-tela)", /js-telas/.test(site.classe) && /\|(inicio|agendar|onde|contato|servicos)/.test(site.classe), site.classe);
 await percorrer("painel (tela de login)", "/administrador/");
+
+/* Painel LOGADO: sessão falsa no localStorage e Supabase simulado (REST, auth e Realtime), só para o painel
+   montar de verdade e o navegador aplicar o CSP em tudo: abas, selo, formulários, ícones, estilos. */
+const SUPABASE = "https://ekirbhaxxeazroelljdr.supabase.co";
+const sessaoFalsa = JSON.stringify({
+  access_token: "a.b.c", refresh_token: "r", token_type: "bearer", expires_in: 36000, expires_at: Math.floor(Date.now() / 1000) + 36000,
+  user: { id: "11111111-1111-1111-1111-111111111111", aud: "authenticated", role: "authenticated", email: "adm@teste.com" }
+});
+const consultasFeitas = [];
+const painelLogado = await percorrer("painel logado", "/administrador/", async (p) => {
+  await p.waitForSelector(".adm-conteudo", { timeout: 8000 }).catch(() => {});
+  const abas = await p.$$("nav button, .adm-abas button, [role=tab]");
+  for (let i = 0; i < abas.length; i++) {
+    const todas = await p.$$("nav button, .adm-abas button, [role=tab]");
+    if (todas[i]) await todas[i].click().catch(() => {});
+    await p.waitForTimeout(150);
+  }
+  const rotulos = await p.evaluate(() => document.body.innerText);
+  chk("painel logado: o painel montou de verdade (abas e conteúdo)", abas.length >= 5 && /agendamentos/i.test(rotulos), "abas=" + abas.length + " texto=" + rotulos.slice(0, 120));
+  chk("painel logado: o selo de pendentes mostrou 2", await p.evaluate(() => [...document.querySelectorAll(".adm-contagem")].some((e) => e.textContent.trim() === "2")), await p.evaluate(() => document.body.innerText.slice(0, 160)));
+}, async (p, contexto) => {
+  await contexto.addInitScript(([chave, valor]) => { try { localStorage.setItem(chave, valor); } catch (e) { /* sem storage */ } }, ["sb-ekirbhaxxeazroelljdr-auth-token", sessaoFalsa]);
+  await p.route(SUPABASE + "/**", (rota) => {
+    const req = rota.request(), url = new URL(req.url());
+    const cors = { "access-control-allow-origin": base, "access-control-allow-headers": "*", "access-control-allow-methods": "*", "access-control-expose-headers": "content-range" };
+    if (req.method() === "OPTIONS") return rota.fulfill({ status: 204, headers: cors });
+    consultasFeitas.push(req.method() + " " + url.pathname);
+    const json = (corpo, extra = {}) => rota.fulfill({ status: 200, contentType: "application/json", headers: { ...cors, ...extra }, body: JSON.stringify(corpo) });
+    if (url.pathname.startsWith("/auth/v1/user")) return json(JSON.parse(sessaoFalsa).user);
+    if (url.pathname === "/rest/v1/administradores") return json({ user_id: "11111111-1111-1111-1111-111111111111" });
+    if (url.pathname === "/rest/v1/agendamentos" && req.method() === "HEAD") return rota.fulfill({ status: 200, headers: { ...cors, "content-range": "0-0/2" } });
+    if (url.pathname === "/rest/v1/agendamentos" && /count/.test(req.headers()["prefer"] || "")) return json([], { "content-range": "*/2" });
+    const objeto = /vnd\.pgrst\.object/.test(req.headers()["accept"] || "");
+    return json(objeto ? {} : []);
+  });
+  await p.routeWebSocket(/supabase\.co\/realtime/, () => { /* Realtime simulado: aceita e não manda nada */ });
+});
+chk("painel logado: falou com o Supabase simulado (admin e dados)", consultasFeitas.some((c) => /administradores/.test(c)) && consultasFeitas.some((c) => /configuracao/.test(c)), consultasFeitas.slice(0, 6).join(", "));
 
 /* navegação direta por endereço: o script do <head> precisa ler o # antes de tudo */
 const direto = await percorrer("site abrindo direto em #/contato", "/#/contato");
