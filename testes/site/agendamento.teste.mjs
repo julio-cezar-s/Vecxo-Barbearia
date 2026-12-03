@@ -453,6 +453,36 @@ const cenarios = [
     p.win.location.hash = "#termos"; await dormir(150);
     chk("S77 sem erros de script", p.errosScript.length === 0, p.errosScript.join("|"));
   }],
+  ["Botão do WhatsApp desativado", async () => {
+    /* Desativado, o botão NÃO pode ser um link: com href/target, Tab + Enter abria uma 2ª aba do site
+       (o aria-disabled sozinho não bloqueia teclado, e o leitor de tela anunciava um link ativo). */
+    const WHATS_P = [{ id: "w1", rotulo: "Julio", tipo: "whatsapp", numero: "5569992736701", exibicao: "(69) 99273-6701", principal: true, ordem: 1 }];
+    const pronto = async (p) => { await esperar(() => p.win.Navalha.telas, 3000); await dormir(250); };
+    /* "Fora do Tab" de verdade: tentar focar o elemento (o que Tab faz) e ver se o foco chegou nele. */
+    const focavel = (el) => { el.ownerDocument.activeElement && el.ownerDocument.activeElement.blur && el.ownerDocument.activeElement.blur(); el.focus(); return el.ownerDocument.activeElement === el; };
+    /* Pela regra do HTML, <a> sem href e sem tabindex não recebe foco nem abre nada. */
+    const desativado = (b) => b.getAttribute("aria-disabled") === "true" && !b.hasAttribute("href") && !b.hasAttribute("target") && !b.hasAttribute("tabindex");
+
+    let p = await abrir({ tabelas: { contatos: WHATS_P } }); await pronto(p);
+    chk("S80 sem escolher nada: botão desativado não é link (sem href, sem target, fora do Tab)", desativado(p.$("waBtn")), p.$("waBtn").outerHTML);
+    chk("S80b desativado: tentar focar (o que o Tab faz) não funciona", !focavel(p.$("waBtn")));
+    chk("S81 desativado mantém o texto e o aria-disabled para o leitor de tela", /WhatsApp/.test(p.$("waBtn").textContent) && p.$("waBtn").getAttribute("aria-disabled") === "true");
+    const abertas = []; p.win.open = (...a) => abertas.push(a);
+    p.$("waBtn").dispatchEvent(new p.win.MouseEvent("click", { bubbles: true, cancelable: true }));
+    chk("S82 clicar no botão desativado não abre nada", abertas.length === 0);
+
+    await preencher(p, { aceite: false }); await dormir(150);
+    const b = p.$("waBtn");
+    chk("S83 com serviço, data e hora: vira link para o wa.me do número principal", /^https:\/\/wa\.me\/5569992736701\?text=/.test(b.getAttribute("href") || ""), b.getAttribute("href"));
+    chk("S84 pronto: abre em nova aba com rel noopener e entra no Tab", b.getAttribute("target") === "_blank" && /noopener/.test(b.getAttribute("rel") || "") && focavel(b) && b.getAttribute("aria-disabled") === "false", b.outerHTML.slice(0, 200));
+
+    p.$("fTime").value = ""; p.$("fTime").dispatchEvent(new p.win.Event("change", { bubbles: true })); await dormir(150);
+    chk("S85 tirando o horário, desativa de novo e perde href/target", desativado(p.$("waBtn")), p.$("waBtn").outerHTML.slice(0, 200));
+
+    p = await abrir(); await pronto(p); await preencher(p, { aceite: false }); await dormir(150);
+    chk("S86 sem WhatsApp principal cadastrado: segue desativado (sem link) mesmo com tudo preenchido", desativado(p.$("waBtn")) && !p.$("semWhatsapp").hidden, p.$("waBtn").outerHTML.slice(0, 200));
+    chk("S87 sem erros de script", p.errosScript.length === 0, p.errosScript.join("|"));
+  }],
   ["Data de 'hoje' no fuso da barbearia", async () => {
     // 2026-12-01 02:30 UTC = 2026-11-30 22:30 em Porto Velho; o aparelho está em Tóquio (já dia 01/12 11:30)
     const p = await abrir({ agora: "2026-12-01T02:30:00Z" });

@@ -245,9 +245,14 @@
         (barbeiro ? barbeiro.nome : "o primeiro profissional disponível") +
         " no dia " + data + " às " + campoHora.value + ". Pode confirmar?";
       botao.href = "https://wa.me/" + principal.numero + "?text=" + encodeURIComponent(mensagem);
+      botao.target = "_blank";
+      botao.rel = "noopener";
       botao.setAttribute("aria-disabled", "false");
     } else {
-      botao.href = "#agendar";
+      /* Desativado NÃO é link: sem href o teclado (Tab/Enter) não chega nele e não abre nova aba.
+         Só aria-disabled + pointer-events:none não bastavam. */
+      botao.removeAttribute("href");
+      botao.removeAttribute("target");
       botao.setAttribute("aria-disabled", "true");
     }
   }
