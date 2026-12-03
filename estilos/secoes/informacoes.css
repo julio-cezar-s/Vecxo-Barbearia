@@ -5,7 +5,7 @@
 .two:has(> .card[hidden]) { grid-template-columns: 1fr; }
 .card { background: linear-gradient(170deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); border-radius: 6px; padding: 1.9rem; min-width: 0; box-shadow: var(--sombra); transition: border-color .4s ease, box-shadow .4s ease; }
 .card:hover { border-color: var(--line-forte); }
-.card h3 { font-size: 1.5rem; font-weight: 700; letter-spacing: .09em; margin: .7rem 0 1.3rem; }
+.card h2, .card h3 { font-size: 1.5rem; font-weight: 700; letter-spacing: .09em; margin: .7rem 0 1.3rem; }
 .hours { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .hours th, .hours td { text-align: left; padding: .75rem 0; border-top: 1px solid var(--line); font-size: .96rem; }
 .hours tr:first-child th, .hours tr:first-child td { border-top: 0; }

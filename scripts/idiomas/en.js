@@ -265,6 +265,7 @@ Navalha.idiomas = Navalha.idiomas || {};
 
       /* rodapé */
       "Barbearia em Cacoal, Rondônia. Corte, barba e cuidado com hora marcada.": "Barbershop in Cacoal, Rondônia, Brazil. Haircuts, beard care and grooming by appointment.",
+      "Pular para o conteúdo": "Skip to content",
       "Navegue": "Navigate",
       "© 2026 Vecxo Barbearia. Todos os direitos reservados. · <a href=\"#/termos\">Termos de uso e privacidade</a>": "© 2026 Vecxo Barbearia. All rights reserved. · <a href=\"#/termos\">Terms of use and privacy</a>"
     },

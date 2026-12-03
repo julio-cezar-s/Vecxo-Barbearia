@@ -32,6 +32,25 @@
     return ROTAS[rota].some(function (id) { var el = document.getElementById(id); return el && !el.hidden; });
   }
 
+  /* Primeiro título (h2, ou h3 se não houver) VISÍVEL da tela: ignora cartões e seções escondidos. */
+  function tituloDaTela(rota) {
+    if (rota === "inicio") return document.querySelector("main h1");
+    var achado = null;
+    ROTAS[rota].some(function (id) {
+      var sec = document.getElementById(id);
+      if (!sec || sec.hidden) return false;
+      achado = Array.prototype.filter.call(sec.querySelectorAll("h2, h3"), function (h) { return !h.closest("[hidden]"); })[0] || null;
+      return !!achado;
+    });
+    return achado;
+  }
+
+  function focarTitulo(alvo, rolar) {
+    if (!alvo) return;
+    alvo.setAttribute("tabindex", "-1");
+    try { alvo.focus(rolar ? undefined : { preventScroll: true }); } catch (e) { /* sem foco */ }
+  }
+
   function mostrar(rota) {
     Object.keys(ROTAS).forEach(function (r) {
       ROTAS[r].forEach(function (id) {
@@ -66,8 +85,8 @@
     mostrar(rota);
     if (mudou && rolar !== false) {
       irAoTopo();
-      var alvo = rota === "inicio" ? null : document.querySelector("#" + ROTAS[rota][0] + " h2");
-      if (alvo) { alvo.setAttribute("tabindex", "-1"); try { alvo.focus({ preventScroll: true }); } catch (e) { /* sem foco */ } }
+      /* Leitor de tela: o foco vai ao título da tela nova (não ao do início, que já é a página). */
+      if (rota !== "inicio") focarTitulo(tituloDaTela(rota), false);
       /* WebViews antigos ignoram preventScroll e rolam até o título, escondendo o botão Voltar: volta ao topo de novo. */
       irAoTopo();
       setTimeout(irAoTopo, 60);
@@ -80,6 +99,16 @@
     anterior = ultima;
     atualizar();
   });
+
+  /* "Pular para o conteúdo": leva o foco ao título da tela aberta. Não usa o #topo do href, porque o
+     endereço #topo seria entendido como a rota "início" e trocaria de tela. O href só vale sem JavaScript. */
+  var pular = document.querySelector(".pular-conteudo");
+  if (pular) {
+    pular.addEventListener("click", function (e) {
+      e.preventDefault();
+      focarTitulo(tituloDaTela(rotaDoEndereco()) || document.querySelector("main h1") || document.getElementById("topo"), true);
+    });
+  }
 
   var voltar = document.getElementById("voltarBtn");
   if (voltar) {

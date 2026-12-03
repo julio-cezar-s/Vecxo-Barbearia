@@ -483,6 +483,36 @@ const cenarios = [
     chk("S86 sem WhatsApp principal cadastrado: segue desativado (sem link) mesmo com tudo preenchido", desativado(p.$("waBtn")) && !p.$("semWhatsapp").hidden, p.$("waBtn").outerHTML.slice(0, 200));
     chk("S87 sem erros de script", p.errosScript.length === 0, p.errosScript.join("|"));
   }],
+  ["Navegação por teclado e leitor de tela", async () => {
+    const pronto = async (p) => { await esperar(() => p.win.Navalha.telas, 3000); await dormir(250); };
+    const ir = async (p, hash) => { p.win.location.hash = hash; await dormir(200); };
+    const ativo = (p) => p.doc.activeElement;
+    const visivel = (el) => el && !el.closest("[hidden]");
+    const p = await abrir(); await pronto(p);
+
+    const pular = p.doc.querySelector("body > a.pular-conteudo");
+    chk("S90 o 1º elemento do body é o link 'Pular para o conteúdo' (WCAG 2.4.1)", !!pular && /Pular para o conteúdo/.test(pular.textContent) && p.doc.body.firstElementChild === pular, p.doc.body.firstElementChild && p.doc.body.firstElementChild.outerHTML.slice(0, 80));
+    chk("S91 o link pode receber foco (aparece ao focar)", !!pular && (pular.focus(), ativo(p) === pular));
+
+    pular.dispatchEvent(new p.win.MouseEvent("click", { bubbles: true, cancelable: true })); await dormir(120);
+    chk("S92 na abertura, pular leva o foco ao título principal (h1)", ativo(p).tagName === "H1", ativo(p).outerHTML.slice(0, 80));
+    chk("S93 pular não troca de tela (o endereço não vira #topo)", !/topo/.test(p.win.location.hash) && p.doc.documentElement.getAttribute("data-tela") === "inicio", p.win.location.hash + " / " + p.doc.documentElement.getAttribute("data-tela"));
+
+    await ir(p, "#/onde");
+    chk("S94 abrir 'Informações': o foco vai para um título h2 visível", ativo(p).tagName === "H2" && visivel(ativo(p)) && /Informações/.test(ativo(p).textContent), ativo(p).outerHTML.slice(0, 100));
+    await ir(p, "#/contato");
+    chk("S95 abrir 'Contato': o foco vai para o título h2", ativo(p).tagName === "H2" && /Contato/.test(ativo(p).textContent), ativo(p).outerHTML.slice(0, 100));
+    pular.focus(); pular.dispatchEvent(new p.win.MouseEvent("click", { bubbles: true, cancelable: true })); await dormir(120);
+    chk("S96 em 'Contato', pular leva ao título da tela e mantém a tela", ativo(p).tagName === "H2" && /Contato/.test(ativo(p).textContent) && p.win.location.hash === "#/contato", p.win.location.hash + " " + ativo(p).outerHTML.slice(0, 60));
+
+    for (const [rota, id] of [["agendar", "agendar"], ["servicos", "servicos"], ["profissionais", "profissionais"], ["onde", "horarios"], ["contato", "contato"]]) {
+      const h2 = [...p.doc.querySelectorAll("#" + id + " h2")].filter(visivel);
+      chk("S97 tela " + rota + " tem título h2 visível (hierarquia h1 > h2)", h2.length >= 1, id);
+    }
+    chk("S98 nenhuma tela pula de h1 direto para h3 (sem h3 antes de um h2 nas telas Informações e Contato)",
+      ["horarios", "contato"].every((id) => { const t = [...p.doc.querySelectorAll("#" + id + " h2, #" + id + " h3")]; return t.length === 0 || t[0].tagName === "H2"; }));
+    chk("S99 sem erros de script", p.errosScript.length === 0, p.errosScript.join("|"));
+  }],
   ["Data de 'hoje' no fuso da barbearia", async () => {
     // 2026-12-01 02:30 UTC = 2026-11-30 22:30 em Porto Velho; o aparelho está em Tóquio (já dia 01/12 11:30)
     const p = await abrir({ agora: "2026-12-01T02:30:00Z" });
