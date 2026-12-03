@@ -498,4 +498,49 @@ do $$ begin
   begin delete from public.configuracao where id = 1; perform teste.chk('I9 trigger de configuração continua bloqueando', false);
   exception when others then perform teste.chk('I9 trigger de configuração continua bloqueando', sqlerrm like 'A configuração%'); end;
 end $$;
+\echo === J. Resumo das avaliações (média sobre TODAS as aprovadas)
+do $$
+declare b1 text; b2 text; s text; r record; i int;
+begin
+  perform teste.limpar_av();
+  select id into b1 from public.barbeiros order by ordem limit 1;
+  select id into b2 from public.barbeiros order by ordem offset 1 limit 1;
+  select id into s from public.servicos limit 1;
+  -- 300 atendimentos concluídos do barbeiro 1 (um a cada 30 min, no passado)
+  insert into public.agendamentos (servico_id, barbeiro_id, inicio, fim, nome, telefone, status)
+    select s, b1, now() - interval '40 days' + (g * interval '30 min'), now() - interval '40 days' + (g * interval '30 min') + interval '30 min',
+           'Cliente ' || g, '6999' || lpad(g::text, 7, '0'), 'concluido' from generate_series(1, 306) g;
+  -- as 100 mais antigas com nota 1, as 200 mais novas com nota 5 (todas aprovadas); as 6 últimas: 3 pendentes e 3 ocultas, nota 1
+  insert into public.avaliacoes (agendamento_id, barbeiro_id, servico_id, nome, nota_barbeiro, nota_servico, status, criado_em)
+    select id, barbeiro_id, servico_id, 'Cli', case when n <= 100 then 1 else 5 end, case when n <= 100 then 2 else 4 end,
+           case when n <= 300 then 'aprovada' when n <= 303 then 'pendente' else 'oculta' end, now() - interval '30 days' + (n * interval '1 minute')
+      from (select a.*, row_number() over (order by a.inicio) n from public.agendamentos a) a;
+  -- barbeiro 2: duas aprovadas (4 e 5)
+  insert into public.agendamentos (servico_id, barbeiro_id, inicio, fim, nome, telefone, status)
+    select s, b2, now() - interval '20 days' + (g * interval '30 min'), now() - interval '20 days' + (g * interval '30 min') + interval '30 min', 'Outro ' || g, '6998' || lpad(g::text, 7, '0'), 'concluido' from generate_series(1, 2) g;
+  insert into public.avaliacoes (agendamento_id, barbeiro_id, servico_id, nome, nota_barbeiro, nota_servico, status)
+    select id, barbeiro_id, servico_id, 'Cli', 3 + row_number() over (order by inicio), 5, 'aprovada' from public.agendamentos where barbeiro_id = b2;
+
+  select * into r from public.resumo_avaliacoes() where barbeiro_id = b1;
+  perform teste.chk('J1 total conta TODAS as aprovadas (300), não só as 200 mais recentes', r.total = 300);
+  perform teste.chk('J2 média do barbeiro sobre todas (3,67), não só as 200 recentes (5,00)', r.media_barbeiro = 3.67);
+  perform teste.chk('J3 média do serviço sobre todas (3,33)', r.media_servico = 3.33);
+  select * into r from public.resumo_avaliacoes() where barbeiro_id = b2;
+  perform teste.chk('J4 outro barbeiro: 2 avaliações, média 4,5', r.total = 2 and r.media_barbeiro = 4.5);
+  perform teste.chk('J5 uma linha por barbeiro', (select count(*) from public.resumo_avaliacoes()) = 2);
+
+  set local role anon;
+  select count(*) into i from public.resumo_avaliacoes();
+  reset role;
+  perform teste.chk('J6 visitante (anon) consegue chamar', i = 2);
+  begin
+    set local role anon; perform status, agendamento_id from public.avaliacoes limit 1; reset role;
+    perform teste.chk('J7 visitante continua sem ler status nem agendamento direto na tabela', false);
+  exception when others then reset role; perform teste.chk('J7 visitante continua sem ler status nem agendamento direto na tabela', true); end;
+  perform teste.chk('J8 função com search_path fixo e security definer',
+    (select prosecdef and exists (select 1 from unnest(proconfig) c where c like 'search_path=%') from pg_proc where proname = 'resumo_avaliacoes'));
+  perform teste.chk('J9 público (PUBLIC) não tem execute',
+    not exists (select 1 from pg_proc p, unnest(p.proacl) a where p.proname = 'resumo_avaliacoes' and a::text like '=%'));
+  perform teste.limpar_av();
+end $$;
 \echo === FIM

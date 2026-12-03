@@ -13,14 +13,19 @@
     cabecalho.appendChild(u.criar("p", "role", b.funcao));
     cartao.appendChild(cabecalho);
 
-    var notas = (N.avaliacoes || []).filter(function (a) { return a.barbeiroId === b.id; });
-    if (notas.length) {
-      var media = notas.reduce(function (t, a) { return t + a.notaBarbeiro; }, 0) / notas.length;
-      var mediaTxt = media.toFixed(1).replace(".", ",");
+    /* Prefere o resumo do banco (todas as aprovadas); sem ele, calcula pela lista que o site baixou. */
+    var resumo = N.resumoAvaliacoes ? N.resumoAvaliacoes[b.id] : null;
+    if (!resumo && !N.resumoAvaliacoes) {
+      var notas = (N.avaliacoes || []).filter(function (a) { return a.barbeiroId === b.id; });
+      if (notas.length) resumo = { total: notas.length, media: notas.reduce(function (t, a) { return t + a.notaBarbeiro; }, 0) / notas.length };
+    }
+    if (resumo && resumo.total > 0 && isFinite(resumo.media)) {
+      var mediaTxt = resumo.media.toFixed(1).replace(".", ",");
+      var qtd = resumo.total + (resumo.total === 1 ? " avaliação" : " avaliações");
       var linhaNota = u.criar("p", "pro-nota");
-      linhaNota.setAttribute("aria-label", "Nota média " + mediaTxt + " de 5, em " + notas.length + (notas.length === 1 ? " avaliação" : " avaliações"));
+      linhaNota.setAttribute("aria-label", "Nota média " + mediaTxt + " de 5, em " + qtd);
       linhaNota.appendChild(u.criar("span", "estrelas", "★"));
-      linhaNota.appendChild(document.createTextNode(" " + mediaTxt + " · " + notas.length + (notas.length === 1 ? " avaliação" : " avaliações")));
+      linhaNota.appendChild(document.createTextNode(" " + mediaTxt + " · " + qtd));
       cabecalho.appendChild(linhaNota);
     }
 

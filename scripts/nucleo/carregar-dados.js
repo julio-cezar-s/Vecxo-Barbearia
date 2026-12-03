@@ -43,7 +43,12 @@
       /* só as aprovadas chegam aqui (o banco esconde o resto); null = tabela ainda não criada */
       avaliacoes: Array.isArray(linhas.avaliacoes) ? linhas.avaliacoes.map(function (a) {
         return { barbeiroId: a.barbeiro_id, servicoId: a.servico_id, nome: a.nome, notaBarbeiro: Number(a.nota_barbeiro), notaServico: Number(a.nota_servico), comentario: a.comentario || "", criadoEm: a.criado_em };
-      }) : undefined
+      }) : undefined,
+      /* nota média e total por barbeiro, calculados pelo banco sobre TODAS as aprovadas (a lista acima traz só as 200 mais recentes) */
+      resumo: Array.isArray(linhas.resumo) ? linhas.resumo.reduce(function (mapa, x) {
+        mapa[x.barbeiro_id] = { total: Number(x.total), media: Number(x.media_barbeiro) };
+        return mapa;
+      }, {}) : undefined
     };
   }
 
@@ -67,6 +72,7 @@
     if (d.barbeiros && d.barbeiros.length) N.barbeiros = d.barbeiros;
     if (d.vagas) N.vagas = d.vagas;
     if (d.avaliacoes) N.avaliacoes = d.avaliacoes;
+    if (d.resumo) N.resumoAvaliacoes = d.resumo;
   }
 
   /* Devolve uma promessa que sempre termina bem: o site abre mesmo sem banco. */
@@ -83,9 +89,11 @@
       /* As vagas são um extra: se essa consulta falhar (ex.: tabela ainda não criada), o resto do site carrega normal. */
       N.banco.consultar("vagas?select=*&ativo=eq.true&order=ordem").catch(function () { return null; }),
       /* Idem para as avaliações aprovadas. */
-      N.banco.consultar("avaliacoes?select=barbeiro_id,servico_id,nome,nota_barbeiro,nota_servico,comentario,criado_em&order=criado_em.desc&limit=200").catch(function () { return null; })
+      N.banco.consultar("avaliacoes?select=barbeiro_id,servico_id,nome,nota_barbeiro,nota_servico,comentario,criado_em&order=criado_em.desc&limit=200").catch(function () { return null; }),
+      /* Média e total de todas as avaliações. Se a função ainda não existir no banco, o site calcula pela lista. */
+      N.banco.rpc("resumo_avaliacoes").catch(function () { return null; })
     ]).then(function (r) {
-      var dados = converter({ configuracao: r[0], contatos: r[1], horarios: r[2], categorias: r[3], servicos: r[4], barbeiros: r[5], vagas: r[6], avaliacoes: r[7] });
+      var dados = converter({ configuracao: r[0], contatos: r[1], horarios: r[2], categorias: r[3], servicos: r[4], barbeiros: r[5], vagas: r[6], avaliacoes: r[7], resumo: r[8] });
       aplicar(dados);
       guardarCache(dados);
       return "banco";

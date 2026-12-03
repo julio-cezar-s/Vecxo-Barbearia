@@ -61,6 +61,10 @@ async function abrir(opc = {}) {
           chamadas.push({ nome: rpc[1], corpo, t: Date.now() });
           if (rpc[1] === "horarios_ocupados") return resposta(200, opc.ocupados ? opc.ocupados(corpo) : []);
           if (rpc[1] === "iniciar_agendamento") return resposta(200, JSON.stringify("ficha-" + ++nFicha));
+          if (rpc[1] === "resumo_avaliacoes") {
+            if (opc.resumo === undefined || opc.resumo === "FALHA") return resposta(opc.resumo ? 500 : 404, { message: opc.resumo ? "boom" : "not found" });
+            return resposta(200, opc.resumo);
+          }
           if (rpc[1] === "enviar_avaliacao") {
             const r = opc.avaliar ? await opc.avaliar(corpo) : { status: 200, corpo: { ok: true } };
             if (r === "REDE") throw new TypeError("Failed to fetch");
@@ -512,6 +516,31 @@ const cenarios = [
     chk("S98 nenhuma tela pula de h1 direto para h3 (sem h3 antes de um h2 nas telas Informações e Contato)",
       ["horarios", "contato"].every((id) => { const t = [...p.doc.querySelectorAll("#" + id + " h2, #" + id + " h3")]; return t.length === 0 || t[0].tagName === "H2"; }));
     chk("S99 sem erros de script", p.errosScript.length === 0, p.errosScript.join("|"));
+  }],
+  ["Nota média sobre TODAS as avaliações (não só as 200 recentes)", async () => {
+    const APROV = [
+      { barbeiro_id: "julio-cezar", servico_id: "corte", nome: "João", nota_barbeiro: 5, nota_servico: 4, comentario: "Ótimo", criado_em: "2026-11-01T10:00:00Z" },
+      { barbeiro_id: "julio-cezar", servico_id: "corte", nome: "Pedro", nota_barbeiro: 5, nota_servico: 5, comentario: "", criado_em: "2026-11-02T10:00:00Z" }
+    ];
+    const pronto = (p) => esperar(() => p.$("avaliacoes"), 3000).then(() => dormir(250));
+    const textoNota = (p) => [...p.doc.querySelectorAll(".pro-nota")].map((n) => n.textContent.trim());
+
+    const a = await abrir({ tabelas: { avaliacoes: APROV }, resumo: [{ barbeiro_id: "julio-cezar", total: 300, media_barbeiro: 3.67, media_servico: 3.33 }] }); await pronto(a);
+    chk("S120 média e total vêm do resumo do banco (3,7 · 300), não da lista de 200", textoNota(a).length === 1 && /3,7/.test(textoNota(a)[0]) && /300 avaliações/.test(textoNota(a)[0]), textoNota(a).join("|"));
+    chk("S121 o resumo foi pedido ao banco uma vez", a.chamadas.filter((c) => c.nome === "resumo_avaliacoes").length === 1);
+    chk("S122 aria-label usa o mesmo número", /3,7 de 5, em 300 avaliações/.test(a.doc.querySelector(".pro-nota").getAttribute("aria-label")), a.doc.querySelector(".pro-nota").getAttribute("aria-label"));
+
+    const um = await abrir({ tabelas: { avaliacoes: APROV }, resumo: [{ barbeiro_id: "julio-cezar", total: 1, media_barbeiro: 5, media_servico: 5 }] }); await pronto(um);
+    chk("S123 uma avaliação só: singular", /5,0 · 1 avaliação$/.test(textoNota(um)[0] || ""), textoNota(um).join("|"));
+
+    const falha = await abrir({ tabelas: { avaliacoes: APROV }, resumo: "FALHA" }); await pronto(falha);
+    chk("S124 resumo falhando: volta a calcular com a lista (5,0 · 2 avaliações)", /5,0 · 2 avaliações/.test(textoNota(falha)[0] || "") && falha.errosScript.length === 0, textoNota(falha).join("|"));
+
+    const antiga = await abrir({ tabelas: { avaliacoes: APROV } }); await pronto(antiga);
+    chk("S125 banco sem a função nova (404): continua mostrando a média pela lista", /5,0 · 2 avaliações/.test(textoNota(antiga)[0] || "") && antiga.errosScript.length === 0, textoNota(antiga).join("|"));
+
+    const vazio = await abrir({ tabelas: { avaliacoes: APROV }, resumo: [] }); await pronto(vazio);
+    chk("S126 banco diz que ninguém tem avaliação aprovada: sem nota nos cartões", textoNota(vazio).length === 0, textoNota(vazio).join("|"));
   }],
   ["Data digitada fora do intervalo permitido", async () => {
     const p = await abrir(); await dormir(250);
