@@ -419,4 +419,60 @@ begin
   perform teste.chk('G17 atendimento com mais de 60 dias não avalia', r ->> 'ok' = 'false');
 end $$;
 select teste.limpar_av();
+\echo === H. IPv6 conta por bloco /64
+-- Quem tem IPv6 recebe um bloco inteiro (um /64 tem 2^64 endereços). Se cada endereço fosse um "visitante",
+-- os limites por IP não valeriam nada. Aqui o endereço vem como texto, igual ao cabeçalho cf-connecting-ip.
+create or replace function teste.hash_ip(ip text) returns text language plpgsql as $$
+declare r text;
+begin
+  perform set_config('request.headers', json_build_object('cf-connecting-ip', ip)::text, true);
+  r := public.antispam_ip_hash();
+  return r;
+end $$;
+
+create or replace function teste.agip(ip text, barb text, hora time, tel text) returns jsonb language plpgsql as $$
+declare r jsonb;
+begin
+  perform set_config('request.headers', json_build_object('cf-connecting-ip', ip)::text, true);
+  set local role anon;
+  r := public.criar_agendamento('corte', barb, teste.dia('terca'), hora, 'Cliente Teste', tel, public.iniciar_agendamento(), '');
+  reset role;
+  return r;
+end $$;
+
+select teste.limpar();
+select teste.chk('H1 IPv4 não mudou (hash igual ao de antes da correção)',
+  teste.hash_ip('10.0.0.5') = encode(extensions.digest('10.0.0.5:' || (select chave from public.antispam_config where id = 1), 'sha256'), 'hex'));
+select teste.chk('H2 endereços do mesmo /64 dão o mesmo hash',
+  teste.hash_ip('2001:db8:1:1::1') = teste.hash_ip('2001:db8:1:1:aaaa:bbbb:cccc:dddd'));
+select teste.chk('H3 /64 diferentes dão hashes diferentes',
+  teste.hash_ip('2001:db8:1:1::1') <> teste.hash_ip('2001:db8:1:2::1'));
+select teste.chk('H4 mesmo IPv6 escrito de formas diferentes (comprimido, maiúsculas, zeros) dá o mesmo hash',
+  teste.hash_ip('2001:db8:1:1::1') = teste.hash_ip('2001:0DB8:0001:0001:0000:0000:0000:0001'));
+select teste.chk('H5 IPv4 embutido em IPv6 (::ffff:a.b.c.d) conta como o IPv4',
+  teste.hash_ip('::ffff:10.0.0.9') = teste.hash_ip('10.0.0.9'));
+select teste.chk('H6 valor inválido não dá erro (cai no hash do texto)',
+  teste.hash_ip('lixo') is not null and teste.hash_ip('lixo') <> teste.hash_ip('desconhecido'));
+select teste.chk('H7 IPv4 diferentes continuam diferentes',
+  teste.hash_ip('10.0.0.5') <> teste.hash_ip('10.0.0.6'));
+
+-- Limite de criações por IP: o atacante troca de endereço dentro do mesmo /64 a cada pedido
+update public.antispam_config set max_criados_ip_hora = 2, max_ativos_tel = 5;
+select teste.chk('H8 endereço A do /64 cria 1', (teste.agip('2001:db8:2:1::a','julio-cezar','09:00','69992736701')->>'ok')::boolean);
+select teste.chk('H9 endereço B do mesmo /64 cria 2', (teste.agip('2001:db8:2:1::b','julio-cezar','10:00','69984159277')->>'ok')::boolean);
+select teste.chk('H10 endereço C do mesmo /64 é limitado (trocar de endereço não adianta)',
+  teste.agip('2001:db8:2:1::c','julio-cezar','11:00','69981112233')->>'codigo' = 'limite');
+select teste.chk('H11 outro /64 não é afetado', (teste.agip('2001:db8:2:2::a','julio-cezar','11:00','69981112233')->>'ok')::boolean);
+
+-- Limite de tentativas por IP: mesmo efeito
+select teste.limpar();
+update public.antispam_config set max_tentativas_ip_hora = 3;
+select teste.agip('2001:db8:3:1::1','cayna','09:00','1');
+select teste.agip('2001:db8:3:1::2','cayna','09:00','1');
+select teste.agip('2001:db8:3:1::3','cayna','09:00','1');
+select teste.chk('H12 4ª tentativa de outro endereço do mesmo /64 é limitada',
+  teste.agip('2001:db8:3:1::4','cayna','10:00','69984159277')->>'codigo' = 'limite');
+select teste.chk('H13 limite aparece mesmo com o 1º endereço já repetido',
+  teste.agip('2001:db8:3:1::1','cayna','10:00','69984159277')->>'codigo' = 'limite');
+select teste.limpar();
 \echo === FIM

@@ -116,11 +116,14 @@ as $$ select jsonb_build_object('ok', false, 'codigo', p_codigo, 'mensagem', p_m
 
 -- Impressão digital do visitante (o IP nunca é guardado, só um hash com segredo do servidor).
 -- Usa o cabeçalho cf-connecting-ip (colocado pela Cloudflare, que o visitante não consegue forjar).
+-- IPv6: quem tem IPv6 recebe um bloco inteiro (um /64 tem 2^64 endereços) e poderia trocar de
+-- endereço a cada pedido para fugir dos limites. Por isso todo o bloco /64 conta como UM visitante.
+-- IPv4 embutido em IPv6 (::ffff:a.b.c.d) conta como o próprio IPv4. IPv4 comum não muda.
 create or replace function public.antispam_ip_hash()
 returns text
 language plpgsql stable security definer set search_path = public, extensions, pg_temp
 as $$
-declare h json; v_ip text; v_chave text;
+declare h json; v_ip text; v_chave text; v_inet inet;
 begin
   begin
     h := nullif(current_setting('request.headers', true), '')::json;
@@ -132,6 +135,20 @@ begin
     nullif(btrim(h ->> 'x-real-ip'), ''),
     nullif(btrim(split_part(coalesce(h ->> 'x-forwarded-for', ''), ',', 1)), ''),
     'desconhecido');
+  begin
+    v_inet := v_ip::inet;
+    if family(v_inet) = 6 then
+      if v_inet << '::ffff:0:0/96'::inet then
+        v_ip := regexp_replace(host(v_inet), '^::ffff:', '', 'i');                 -- IPv4 embutido
+      else
+        v_ip := host(network(set_masklen(v_inet, 64))) || '/64';                   -- bloco /64
+      end if;
+    else
+      v_ip := host(v_inet);                                                        -- IPv4 (mesmo texto de sempre)
+    end if;
+  exception when others then
+    null;  -- valor que não é endereço (ex.: 'desconhecido'): usa o texto como está
+  end;
   select chave into v_chave from public.antispam_config where id = 1;
   return encode(digest(v_ip || ':' || coalesce(v_chave, ''), 'sha256'), 'hex');
 end;
