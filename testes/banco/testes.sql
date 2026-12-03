@@ -475,4 +475,27 @@ select teste.chk('H12 4ª tentativa de outro endereço do mesmo /64 é limitada'
 select teste.chk('H13 limite aparece mesmo com o 1º endereço já repetido',
   teste.agip('2001:db8:3:1::1','cayna','10:00','69984159277')->>'codigo' = 'limite');
 select teste.limpar();
+\echo === I. search_path fixo nas funções
+-- Função sem search_path fixo depende do caminho de busca de quem chama (alerta do Supabase "function_search_path_mutable").
+select teste.chk('I1 toda função do schema public tem search_path fixo',
+  (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')) = 0);
+select teste.chk('I2 lista de quem está sem search_path fica vazia (nomes)',
+  coalesce((select string_agg(p.proname, ',') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')), '') = '');
+-- as funções continuam funcionando com o caminho de busca vazio
+select teste.chk('I3 telefone válido', public.antispam_telefone_ok('69992736701'));
+select teste.chk('I4 telefone inválido', not public.antispam_telefone_ok('1') and not public.antispam_telefone_ok('00000000000'));
+select teste.chk('I5 telefone com 55 normaliza', public.antispam_telefone_normal('5569992736701') = '69992736701' and public.antispam_telefone_normal('69992736701') = '69992736701');
+select teste.chk('I6 nome válido', public.antispam_nome_ok('Julio Cezar'));
+select teste.chk('I7 nome com link, só número ou repetição é recusado',
+  not public.antispam_nome_ok('http://x.com') and not public.antispam_nome_ok('12345') and not public.antispam_nome_ok('aaaaaaa'));
+select teste.chk('I8 antispam_falha monta a resposta',
+  public.antispam_falha('limite', 'msg') = '{"ok": false, "codigo": "limite", "mensagem": "msg"}'::jsonb);
+do $$ begin
+  begin delete from public.configuracao where id = 1; perform teste.chk('I9 trigger de configuração continua bloqueando', false);
+  exception when others then perform teste.chk('I9 trigger de configuração continua bloqueando', sqlerrm like 'A configuração%'); end;
+end $$;
 \echo === FIM

@@ -19,7 +19,7 @@ create extension if not exists pgcrypto with schema extensions;
 insert into public.configuracao (id) values (1) on conflict (id) do nothing;
 
 create or replace function public.configuracao_nao_apagar()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql set search_path = '' as $$
 begin
   raise exception 'A configuração do negócio não pode ser apagada. Edite os campos em vez de remover.';
 end;
@@ -109,9 +109,10 @@ revoke all on public.antispam_config, public.tentativas_agendamento, public.fich
 
 -- ----------------------------------------------------------
 -- Funções de apoio (internas)
+-- Todas com search_path fixo (vazio): nenhuma depende do que estiver no caminho de busca do chamador.
 -- ----------------------------------------------------------
 create or replace function public.antispam_falha(p_codigo text, p_mensagem text)
-returns jsonb language sql immutable
+returns jsonb language sql immutable set search_path = ''
 as $$ select jsonb_build_object('ok', false, 'codigo', p_codigo, 'mensagem', p_mensagem) $$;
 
 -- Impressão digital do visitante (o IP nunca é guardado, só um hash com segredo do servidor).
@@ -167,7 +168,7 @@ $$;
 
 -- Telefone sem o 55 do país (só quando há 12 ou 13 dígitos)
 create or replace function public.antispam_telefone_normal(p_tel text)
-returns text language sql immutable
+returns text language sql immutable set search_path = ''
 as $$
   select case when length(p_tel) in (12, 13) and p_tel like '55%' then substr(p_tel, 3) else p_tel end
 $$;
@@ -175,7 +176,7 @@ $$;
 -- Telefone brasileiro plausível: DDD existente, celular com 9, sem sequências óbvias
 create or replace function public.antispam_telefone_ok(p_tel text)
 returns boolean
-language plpgsql immutable
+language plpgsql immutable set search_path = ''
 as $$
 declare n text; ddd text; local text;
 begin
@@ -202,7 +203,7 @@ $$;
 -- Nome plausível: sem link, sem e-mail, sem número de telefone, sem repetição absurda
 create or replace function public.antispam_nome_ok(p_nome text)
 returns boolean
-language plpgsql immutable
+language plpgsql immutable set search_path = ''
 as $$
 begin
   if p_nome is null or char_length(p_nome) not between 2 and 80 then return false; end if;
