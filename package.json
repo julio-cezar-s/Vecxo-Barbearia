@@ -9,7 +9,7 @@
     "build": "node ferramentas/montar-site.mjs",
     "teste": "node testes/site/agendamento.teste.mjs && node testes/site/idioma.teste.mjs",
     "teste:banco": "bash testes/banco/rodar.sh",
-    "teste:painel": "node testes/painel/sw.teste.mjs && node testes/painel/financeiro.teste.mjs && node testes/painel/corrida.teste.mjs",
+    "teste:painel": "node testes/painel/sw.teste.mjs && node testes/painel/financeiro.teste.mjs && node testes/painel/corrida.teste.mjs && node testes/painel/sessao.teste.mjs",
     "teste:idioma": "node testes/site/idioma.teste.mjs"
   },
   "devDependencies": {

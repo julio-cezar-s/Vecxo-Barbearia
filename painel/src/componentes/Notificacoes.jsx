@@ -92,8 +92,11 @@ export default function Notificacoes() {
       const inscricao = registro ? await registro.pushManager.getSubscription() : null;
       if (inscricao) {
         const endpoint = inscricao.endpoint;
+        /* Apaga a linha primeiro e confere o erro: se falhar, o aparelho continuaria
+           cadastrado no servidor mesmo com a tela dizendo "desativado". */
+        const { error } = await supabase.from("dispositivos_notificacao").delete().eq("endpoint", endpoint);
+        if (error) throw error;
         await inscricao.unsubscribe();
-        await supabase.from("dispositivos_notificacao").delete().eq("endpoint", endpoint);
       }
       setEstado("desligado");
       avisar("Notificações desativadas neste aparelho.");

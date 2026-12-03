@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "../configuracao/supabase.js";
+import { encerrarSessao } from "../utilitarios/sessao.js";
 
 const Contexto = createContext(null);
 
@@ -37,7 +38,8 @@ export function ProvedorAutenticacao({ children }) {
   }
 
   async function sair() {
-    await supabase.auth.signOut();
+    /* Descadastra este aparelho das notificações antes de sair (veja utilitarios/sessao.js). */
+    await encerrarSessao({ supabase });
   }
 
   return (
