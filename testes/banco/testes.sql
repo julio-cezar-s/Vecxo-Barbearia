@@ -543,4 +543,226 @@ begin
     not exists (select 1 from pg_proc p, unnest(p.proacl) a where p.proname = 'resumo_avaliacoes' and a::text like '=%'));
   perform teste.limpar_av();
 end $$;
+\echo === K. Notificações (09): acesso, segredo e gatilho
+-- ajudantes: rodam um comando com o papel e o usuário pedidos e dizem se deu erro / quantas linhas mexeu
+create or replace function teste.erra(papel text, uid text, cmd text) returns boolean language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', coalesce(uid, ''), true);
+  execute 'set local role ' || papel;
+  begin execute cmd; reset role; return false;
+  exception when others then reset role; return true; end;
+end $$;
+create or replace function teste.afeta(papel text, uid text, cmd text) returns bigint language plpgsql as $$
+declare n bigint;
+begin
+  perform set_config('request.jwt.claim.sub', coalesce(uid, ''), true);
+  execute 'set local role ' || papel;
+  begin execute cmd; get diagnostics n = row_count; reset role; return n;
+  exception when others then reset role; return -1; end;
+end $$;
+create or replace function teste.conta(papel text, uid text, tabela text) returns bigint language plpgsql as $$
+declare n bigint;
+begin
+  perform set_config('request.jwt.claim.sub', coalesce(uid, ''), true);
+  execute 'set local role ' || papel;
+  begin execute 'select count(*) from ' || tabela into n; reset role; return n;
+  exception when others then reset role; return -1; end;
+end $$;
+
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'adm@teste.com'), ('00000000-0000-0000-0000-0000000000b2', 'comum@teste.com') on conflict do nothing;
+insert into public.administradores (user_id) values ('00000000-0000-0000-0000-0000000000a1') on conflict do nothing;
+delete from public.dispositivos_notificacao;
+
+-- K1..K4: aparelhos cadastrados
+select teste.chk('K1 visitante (anon) não lê nem grava aparelhos',
+  teste.erra('anon', null, 'select 1 from public.dispositivos_notificacao') and
+  teste.erra('anon', null, $q$insert into public.dispositivos_notificacao (user_id, endpoint, p256dh, auth) values ('00000000-0000-0000-0000-0000000000a1', 'https://push.exemplo/1', 'p', 'a')$q$));
+select teste.chk('K2 usuário logado que NÃO é admin não cadastra aparelho',
+  teste.erra('authenticated', '00000000-0000-0000-0000-0000000000b2', $q$insert into public.dispositivos_notificacao (user_id, endpoint, p256dh, auth) values ('00000000-0000-0000-0000-0000000000b2', 'https://push.exemplo/2', 'p', 'a')$q$));
+select teste.chk('K3 admin cadastra aparelho',
+  teste.afeta('authenticated', '00000000-0000-0000-0000-0000000000a1', $q$insert into public.dispositivos_notificacao (user_id, endpoint, p256dh, auth, rotulo) values ('00000000-0000-0000-0000-0000000000a1', 'https://push.exemplo/3', 'p', 'a', 'celular')$q$) = 1);
+select teste.chk('K4 não-admin não enxerga os aparelhos do admin', teste.conta('authenticated', '00000000-0000-0000-0000-0000000000b2', 'public.dispositivos_notificacao') = 0);
+select teste.chk('K5 admin enxerga o aparelho', teste.conta('authenticated', '00000000-0000-0000-0000-0000000000a1', 'public.dispositivos_notificacao') = 1);
+select teste.chk('K6 não-admin não apaga nem altera aparelho (0 linhas)',
+  teste.afeta('authenticated', '00000000-0000-0000-0000-0000000000b2', 'delete from public.dispositivos_notificacao') = 0 and
+  teste.afeta('authenticated', '00000000-0000-0000-0000-0000000000b2', $q$update public.dispositivos_notificacao set rotulo = 'x'$q$) = 0);
+select teste.chk('K7 endereço de entrega precisa ser https',
+  teste.erra('authenticated', '00000000-0000-0000-0000-0000000000a1', $q$insert into public.dispositivos_notificacao (user_id, endpoint, p256dh, auth) values ('00000000-0000-0000-0000-0000000000a1', 'http://inseguro/4', 'p', 'a')$q$));
+select teste.chk('K8 mesmo endereço não cadastra duas vezes',
+  teste.erra('authenticated', '00000000-0000-0000-0000-0000000000a1', $q$insert into public.dispositivos_notificacao (user_id, endpoint, p256dh, auth) values ('00000000-0000-0000-0000-0000000000a1', 'https://push.exemplo/3', 'p', 'a')$q$));
+select teste.chk('K9 chaves e rótulo grandes demais são recusados',
+  teste.erra('authenticated', '00000000-0000-0000-0000-0000000000a1', format($q$insert into public.dispositivos_notificacao (user_id, endpoint, p256dh, auth) values ('00000000-0000-0000-0000-0000000000a1', 'https://push.exemplo/5', %L, 'a')$q$, repeat('x', 201))) and
+  teste.erra('authenticated', '00000000-0000-0000-0000-0000000000a1', format($q$insert into public.dispositivos_notificacao (user_id, endpoint, p256dh, auth, rotulo) values ('00000000-0000-0000-0000-0000000000a1', 'https://push.exemplo/6', 'p', 'a', %L)$q$, repeat('x', 121))));
+do $$
+declare antes bigint; depois bigint;
+begin
+  select count(*) into antes from public.dispositivos_notificacao;
+  delete from auth.users where id = '00000000-0000-0000-0000-0000000000a1';
+  select count(*) into depois from public.dispositivos_notificacao;
+  perform teste.chk('K10 apagar o usuário apaga os aparelhos dele (cascata)', antes = 1 and depois = 0);
+end $$;
+-- (apagar o usuário também apagou o admin, pois administradores aponta para auth.users: recria os dois)
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'adm@teste.com') on conflict do nothing;
+insert into public.administradores (user_id) values ('00000000-0000-0000-0000-0000000000a1') on conflict do nothing;
+
+-- K11..K14: segredos do servidor
+select teste.chk('K11 segredo do gatilho existe e é longo', (select length(valor) >= 60 from public.notificacao_config where chave = 'segredo'));
+select teste.chk('K12 visitante e usuário logado (inclusive admin) NÃO leem os segredos',
+  teste.erra('anon', null, 'select valor from public.notificacao_config') and
+  teste.erra('authenticated', '00000000-0000-0000-0000-0000000000a1', 'select valor from public.notificacao_config'));
+select teste.chk('K13 ninguém além do servidor grava segredo',
+  teste.erra('anon', null, $q$insert into public.notificacao_config values ('x', 'y')$q$) and
+  teste.erra('authenticated', '00000000-0000-0000-0000-0000000000a1', $q$insert into public.notificacao_config values ('x', 'y')$q$));
+select teste.chk('K14 a função de borda (service_role) lê o segredo, mas não apaga nem altera',
+  teste.conta('service_role', null, 'public.notificacao_config') >= 1 and
+  teste.erra('service_role', null, 'delete from public.notificacao_config') and
+  teste.erra('service_role', null, $q$update public.notificacao_config set valor = 'x'$q$));
+select teste.chk('K15 service_role lê agendamentos mas não altera nem apaga',
+  teste.conta('service_role', null, 'public.agendamentos') >= 0 and
+  teste.erra('service_role', null, $q$update public.agendamentos set nome = 'x'$q$) and
+  teste.erra('service_role', null, 'delete from public.agendamentos'));
+select teste.chk('K16 o gatilho não pode ser chamado direto por visitante nem por logado',
+  teste.erra('anon', null, 'select public.notificar_agendamento()') and
+  teste.erra('authenticated', '00000000-0000-0000-0000-0000000000a1', 'select public.notificar_agendamento()'));
+
+-- K17..K25: o gatilho em si
+do $$
+declare b text; s text; v_id uuid; seg text; n int; c record;
+begin
+  perform teste.limpar_av();
+  select id into b from public.barbeiros order by ordem limit 1; select id into s from public.servicos limit 1;
+  select valor into seg from public.notificacao_config where chave = 'segredo';
+  delete from net.chamadas;
+
+  insert into public.agendamentos (servico_id, barbeiro_id, inicio, fim, nome, telefone, status)
+    values (s, b, now() + interval '3 days', now() + interval '3 days 30 min', 'Cliente K', '69990000001', 'pendente') returning id into v_id;
+  select count(*) into n from net.chamadas;
+  perform teste.chk('K17 agendamento novo dispara 1 aviso', n = 1);
+  select * into c from net.chamadas order by id desc limit 1;
+  perform teste.chk('K18 aviso vai para a função certa, com o tipo "novo" e o id do agendamento',
+    c.url = 'https://ekirbhaxxeazroelljdr.supabase.co/functions/v1/notificar-agendamento' and c.body ->> 'tipo' = 'novo' and (c.body ->> 'agendamento_id')::uuid = v_id);
+  perform teste.chk('K19 aviso leva o segredo no cabeçalho', c.headers ->> 'x-notificacao-segredo' = seg);
+  perform teste.chk('K20 o corpo do aviso não leva nome nem telefone do cliente', c.body::text not like '%Cliente K%' and c.body::text not like '%69990000001%');
+
+  delete from net.chamadas;
+  update public.agendamentos set status = 'confirmado' where id = v_id;
+  select count(*) into n from net.chamadas;
+  perform teste.chk('K21 confirmar não dispara aviso', n = 0);
+
+  update public.agendamentos set status = 'cancelado' where id = v_id;
+  select * into c from net.chamadas order by id desc limit 1;
+  perform teste.chk('K22 cancelar dispara 1 aviso do tipo "cancelado"', (select count(*) from net.chamadas) = 1 and c.body ->> 'tipo' = 'cancelado');
+
+  delete from net.chamadas;
+  update public.agendamentos set status = 'cancelado', nome = 'Outro nome' where id = v_id;
+  select count(*) into n from net.chamadas;
+  perform teste.chk('K23 já cancelado, mexer de novo não repete o aviso', n = 0);
+
+  insert into public.agendamentos (servico_id, barbeiro_id, inicio, fim, nome, telefone, status)
+    values (s, b, now() + interval '4 days', now() + interval '4 days 30 min', 'Cliente K2', '69990000002', 'cancelado');
+  select count(*) into n from net.chamadas;
+  perform teste.chk('K24 agendamento que já nasce cancelado não dispara aviso', n = 0);
+
+  -- o aviso nunca pode impedir o agendamento: com o envio fora do ar, o agendamento é gravado do mesmo jeito
+  perform set_config('teste.falha_net', '1', true);
+  insert into public.agendamentos (servico_id, barbeiro_id, inicio, fim, nome, telefone, status)
+    values (s, b, now() + interval '5 days', now() + interval '5 days 30 min', 'Cliente K3', '69990000003', 'pendente');
+  perform teste.chk('K25 envio fora do ar: o agendamento é gravado mesmo assim', exists (select 1 from public.agendamentos where nome = 'Cliente K3'));
+  update public.agendamentos set status = 'cancelado' where nome = 'Cliente K3';
+  perform teste.chk('K26 envio fora do ar: o cancelamento também passa', (select status from public.agendamentos where nome = 'Cliente K3') = 'cancelado');
+  perform set_config('teste.falha_net', '0', true);
+
+  -- sem segredo cadastrado, nada é enviado (e nada quebra)
+  delete from net.chamadas;
+  update public.notificacao_config set valor = valor where false;
+  perform set_config('teste.sem_segredo', '1', true);
+  perform teste.limpar_av();
+end $$;
+-- K27: sem a linha do segredo o gatilho fica quieto
+do $$
+declare b text; s text; guardado text; n int;
+begin
+  select id into b from public.barbeiros order by ordem limit 1; select id into s from public.servicos limit 1;
+  select valor into guardado from public.notificacao_config where chave = 'segredo';
+  delete from public.notificacao_config where chave = 'segredo';
+  delete from net.chamadas;
+  insert into public.agendamentos (servico_id, barbeiro_id, inicio, fim, nome, telefone, status)
+    values (s, b, now() + interval '6 days', now() + interval '6 days 30 min', 'Cliente K4', '69990000004', 'pendente');
+  select count(*) into n from net.chamadas;
+  perform teste.chk('K27 sem segredo cadastrado: nada é enviado e o agendamento é gravado', n = 0 and exists (select 1 from public.agendamentos where nome = 'Cliente K4'));
+  insert into public.notificacao_config values ('segredo', guardado);
+  perform teste.limpar_av();
+end $$;
+
+\echo === L. Financeiro (10): só administrador
+delete from public.financeiro_lancamentos; delete from public.financeiro_consumo;
+select teste.chk('L1 visitante (anon) não lê nem grava o financeiro',
+  teste.erra('anon', null, 'select 1 from public.financeiro_lancamentos') and teste.erra('anon', null, 'select 1 from public.financeiro_consumo') and
+  teste.erra('anon', null, $q$insert into public.financeiro_lancamentos (data, tipo, categoria, valor) values (current_date, 'ganho', 'Corte', 10)$q$) and
+  teste.erra('anon', null, $q$insert into public.financeiro_consumo (data, item, quantidade, unidade) values (current_date, 'Água', 1, 'm3')$q$));
+select teste.chk('L2 logado que NÃO é admin não grava',
+  teste.erra('authenticated', '00000000-0000-0000-0000-0000000000b2', $q$insert into public.financeiro_lancamentos (data, tipo, categoria, valor) values (current_date, 'ganho', 'Corte', 10)$q$) and
+  teste.erra('authenticated', '00000000-0000-0000-0000-0000000000b2', $q$insert into public.financeiro_consumo (data, item, quantidade, unidade) values (current_date, 'Água', 1, 'm3')$q$));
+select teste.chk('L3 admin grava lançamento e consumo',
+  teste.afeta('authenticated', '00000000-0000-0000-0000-0000000000a1', $q$insert into public.financeiro_lancamentos (data, tipo, categoria, descricao, valor, forma) values (current_date, 'ganho', 'Corte', 'teste', 35.50, 'pix')$q$) = 1 and
+  teste.afeta('authenticated', '00000000-0000-0000-0000-0000000000a1', $q$insert into public.financeiro_consumo (data, item, quantidade, unidade, custo) values (current_date, 'Energia', 120.5, 'kWh', 80)$q$) = 1);
+select teste.chk('L4 não-admin não enxerga nada do que o admin lançou',
+  teste.conta('authenticated', '00000000-0000-0000-0000-0000000000b2', 'public.financeiro_lancamentos') = 0 and
+  teste.conta('authenticated', '00000000-0000-0000-0000-0000000000b2', 'public.financeiro_consumo') = 0);
+select teste.chk('L5 admin enxerga o que lançou',
+  teste.conta('authenticated', '00000000-0000-0000-0000-0000000000a1', 'public.financeiro_lancamentos') = 1 and
+  teste.conta('authenticated', '00000000-0000-0000-0000-0000000000a1', 'public.financeiro_consumo') = 1);
+select teste.chk('L6 não-admin não altera nem apaga (0 linhas)',
+  teste.afeta('authenticated', '00000000-0000-0000-0000-0000000000b2', 'update public.financeiro_lancamentos set valor = 1') = 0 and
+  teste.afeta('authenticated', '00000000-0000-0000-0000-0000000000b2', 'delete from public.financeiro_lancamentos') = 0 and
+  teste.afeta('authenticated', '00000000-0000-0000-0000-0000000000b2', 'delete from public.financeiro_consumo') = 0 and
+  (select count(*) from public.financeiro_lancamentos) = 1);
+do $$
+declare n_up bigint; n_del bigint; v numeric;
+begin
+  n_up := teste.afeta('authenticated', '00000000-0000-0000-0000-0000000000a1', 'update public.financeiro_lancamentos set valor = 40');
+  select valor into v from public.financeiro_lancamentos;
+  n_del := teste.afeta('authenticated', '00000000-0000-0000-0000-0000000000a1', 'delete from public.financeiro_consumo');
+  perform teste.chk('L7 admin altera e apaga', n_up = 1 and v = 40 and n_del = 1);
+end $$;
+select teste.chk('L8 quem lançou fica registrado (criado_por = usuário logado)', (select criado_por = '00000000-0000-0000-0000-0000000000a1' from public.financeiro_lancamentos));
+
+-- validações das tabelas (rodadas como admin, para só as regras de dados falharem)
+create or replace function teste.lanca(cmd text) returns boolean language sql as $$ select teste.erra('authenticated', '00000000-0000-0000-0000-0000000000a1', cmd) $$;
+select teste.chk('L9 lançamento: tipo inválido, valor zero/negativo/enorme são recusados',
+  teste.lanca($q$insert into public.financeiro_lancamentos (data, tipo, categoria, valor) values (current_date, 'roubo', 'Corte', 10)$q$) and
+  teste.lanca($q$insert into public.financeiro_lancamentos (data, tipo, categoria, valor) values (current_date, 'ganho', 'Corte', 0)$q$) and
+  teste.lanca($q$insert into public.financeiro_lancamentos (data, tipo, categoria, valor) values (current_date, 'ganho', 'Corte', -5)$q$) and
+  teste.lanca($q$insert into public.financeiro_lancamentos (data, tipo, categoria, valor) values (current_date, 'ganho', 'Corte', 10000000.01)$q$));
+select teste.chk('L10 lançamento: data fora de 2020-2100, categoria curta, forma e descrição inválidas são recusadas',
+  teste.lanca($q$insert into public.financeiro_lancamentos (data, tipo, categoria, valor) values ('2019-12-31', 'ganho', 'Corte', 10)$q$) and
+  teste.lanca($q$insert into public.financeiro_lancamentos (data, tipo, categoria, valor) values ('2100-01-02', 'ganho', 'Corte', 10)$q$) and
+  teste.lanca($q$insert into public.financeiro_lancamentos (data, tipo, categoria, valor) values (current_date, 'ganho', ' x ', 10)$q$) and
+  teste.lanca($q$insert into public.financeiro_lancamentos (data, tipo, categoria, valor, forma) values (current_date, 'ganho', 'Corte', 10, 'cheque')$q$) and
+  teste.lanca(format($q$insert into public.financeiro_lancamentos (data, tipo, categoria, valor, descricao) values (current_date, 'ganho', 'Corte', 10, %L)$q$, repeat('x', 201))));
+select teste.chk('L11 lançamento: os três tipos e todas as formas válidas passam',
+  not teste.lanca($q$insert into public.financeiro_lancamentos (data, tipo, categoria, valor, forma) values (current_date, 'gasto', 'Aluguel', 900, 'transferencia')$q$) and
+  not teste.lanca($q$insert into public.financeiro_lancamentos (data, tipo, categoria, valor, forma) values (current_date, 'investimento', 'Cadeira', 1200, null)$q$));
+select teste.chk('L12 consumo: quantidade zero, custo negativo, unidade longa e item curto são recusados',
+  teste.lanca($q$insert into public.financeiro_consumo (data, item, quantidade, unidade) values (current_date, 'Água', 0, 'm3')$q$) and
+  teste.lanca($q$insert into public.financeiro_consumo (data, item, quantidade, unidade, custo) values (current_date, 'Água', 1, 'm3', -1)$q$) and
+  teste.lanca($q$insert into public.financeiro_consumo (data, item, quantidade, unidade) values (current_date, 'Água', 1, 'unidades-demais')$q$) and
+  teste.lanca($q$insert into public.financeiro_consumo (data, item, quantidade, unidade) values (current_date, 'A', 1, 'm3')$q$));
+select teste.chk('L13 consumo: custo vazio ou zero é aceito', not teste.lanca($q$insert into public.financeiro_consumo (data, item, quantidade, unidade) values (current_date, 'Lâminas', 10, 'un')$q$) and not teste.lanca($q$insert into public.financeiro_consumo (data, item, quantidade, unidade, custo) values (current_date, 'Água', 3, 'm3', 0)$q$));
+delete from public.financeiro_lancamentos; delete from public.financeiro_consumo; delete from public.dispositivos_notificacao; delete from net.chamadas;
+\echo === M. Privilégios de tabela dos papéis da API
+-- TRUNCATE ignora as regras de linha (RLS); TRIGGER e REFERENCES não servem para nada à API. Só o servidor (service_role) fica com eles.
+select teste.chk('M1 anon e authenticated NÃO têm TRUNCATE em nenhuma tabela do schema public',
+  not exists (select 1 from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated', 'public') and privilege_type = 'TRUNCATE'));
+select teste.chk('M2 anon e authenticated NÃO têm TRIGGER nem REFERENCES em nenhuma tabela do schema public',
+  not exists (select 1 from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated', 'public') and privilege_type in ('TRIGGER', 'REFERENCES')));
+select teste.chk('M3 tabela nova não nasce com esses privilégios (privilégios padrão revisados)',
+  (select count(*) from pg_default_acl d join pg_namespace n on n.oid = d.defaclnamespace
+    where n.nspname = 'public' and d.defaclobjtype = 'r' and exists (select 1 from aclexplode(d.defaclacl) a join pg_roles r on r.oid = a.grantee where r.rolname in ('anon', 'authenticated') and a.privilege_type in ('TRUNCATE', 'TRIGGER', 'REFERENCES'))) = 0);
+select teste.chk('M4 o uso normal continua: anon lê serviços e authenticated (admin) grava financeiro',
+  teste.conta('anon', null, 'public.servicos') >= 0 and
+  teste.afeta('authenticated', '00000000-0000-0000-0000-0000000000a1', $q$insert into public.financeiro_lancamentos (data, tipo, categoria, valor) values (current_date, 'ganho', 'Corte', 10)$q$) = 1);
+select teste.chk('M5 TRUNCATE por visitante ou por logado é recusado',
+  teste.erra('anon', null, 'truncate public.agendamentos') and teste.erra('authenticated', '00000000-0000-0000-0000-0000000000a1', 'truncate public.financeiro_lancamentos'));
+delete from public.financeiro_lancamentos;
 \echo === FIM
