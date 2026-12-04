@@ -45,6 +45,21 @@
     return achado;
   }
 
+  /* Só o início tem o h1. Nas outras telas o h1 fica escondido, e o leitor de tela ficaria sem título principal:
+     o primeiro título da tela aberta ganha nível 1 (aria-level) e os demais descem um nível (h3 vira 2, h4 vira 3),
+     para a sequência não pular de 1 para 3. Ao voltar ao início, tudo volta ao que a tag diz. */
+  function marcarTituloPrincipal(rota) {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-nivel-tela]"), function (h) {
+      h.removeAttribute("aria-level"); h.removeAttribute("data-nivel-tela");
+    });
+    var alvo = rota === "inicio" ? null : tituloDaTela(rota);
+    if (!alvo) return;
+    Array.prototype.forEach.call(document.querySelectorAll("h3, h4, h5, h6"), function (h) {
+      h.setAttribute("aria-level", String(Number(h.tagName.charAt(1)) - 1)); h.setAttribute("data-nivel-tela", "");
+    });
+    alvo.setAttribute("aria-level", "1"); alvo.setAttribute("data-nivel-tela", "");
+  }
+
   function focarTitulo(alvo, rolar) {
     if (!alvo) return;
     alvo.setAttribute("tabindex", "-1");
@@ -83,6 +98,7 @@
     }
     var mudou = rota !== ultima;
     mostrar(rota);
+    marcarTituloPrincipal(rota);
     if (mudou && rolar !== false) {
       irAoTopo();
       /* Leitor de tela: o foco vai ao título da tela nova (não ao do início, que já é a página). */

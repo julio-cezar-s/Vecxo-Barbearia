@@ -517,6 +517,40 @@ const cenarios = [
       ["horarios", "contato"].every((id) => { const t = [...p.doc.querySelectorAll("#" + id + " h2, #" + id + " h3")]; return t.length === 0 || t[0].tagName === "H2"; }));
     chk("S99 sem erros de script", p.errosScript.length === 0, p.errosScript.join("|"));
   }],
+  ["Título principal (nível 1) em todas as telas (leitor de tela)", async () => {
+    const p = await abrir(); await esperar(() => p.win.Navalha.telas, 3000); await dormir(250);
+    const ir = async (hash) => { p.win.location.hash = hash; await dormir(220); };
+    /* visível como o leitor de tela enxerga: sem [hidden] e sem display:none (as telas são escondidas por CSS) em nenhum ancestral */
+    const visivel = (el) => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { if (e.hidden || p.win.getComputedStyle(e).display === "none") return false; } return true; };
+    const nivel1 = () => [...p.doc.querySelectorAll("h1, [role=heading][aria-level='1'], h2[aria-level='1'], h3[aria-level='1']")].filter(visivel);
+    chk("S130 Início: um título de nível 1 visível (o h1 da abertura)", nivel1().length === 1 && nivel1()[0].tagName === "H1", nivel1().map((e) => e.outerHTML.slice(0, 60)).join("|"));
+    for (const [hash, id] of [["#/servicos", "servicos"], ["#/profissionais", "profissionais"], ["#/agendar", "agendar"], ["#/onde", "horarios"], ["#/contato", "contato"], ["#/termos", "termos"]]) {
+      await ir(hash);
+      const n = nivel1();
+      chk("S131 " + hash + ": exatamente um título de nível 1 visível, dentro da própria tela", n.length === 1 && !!n[0].closest("#" + id), hash + " -> " + n.map((e) => e.outerHTML.slice(0, 60)).join("|"));
+    }
+    await ir("#/contato");
+    const n = nivel1()[0];
+    chk("S132 o título de nível 1 é o primeiro da tela e os demais continuam h2", !!n && n === [...p.doc.querySelectorAll("#contato h2, #contato h3")].filter(visivel)[0] && [...p.doc.querySelectorAll("#contato h2")].filter(visivel).slice(1).every((h) => !h.hasAttribute("aria-level")));
+    await ir("#/");
+    chk("S133 voltando ao Início, sobra só o h1 (a marca de nível 1 é removida do título anterior)", nivel1().length === 1 && nivel1()[0].tagName === "H1" && p.doc.querySelectorAll("[aria-level]").length === 0, String(p.doc.querySelectorAll("[aria-level]").length));
+    /* nível efetivo (o que o leitor de tela anuncia): aria-level, senão o número da tag */
+    const nivelEfetivo = (h) => Number(h.getAttribute("aria-level")) || Number(h.tagName[1]);
+    const semPulo = () => { const ns = [...p.doc.querySelectorAll("h1,h2,h3,h4,h5,h6")].filter(visivel).map(nivelEfetivo); return ns.every((n, i) => i === 0 ? n === 1 : n <= ns[i - 1] + 1) ? "" : ns.join(">"); };
+    for (const hash of ["#/", "#/servicos", "#/profissionais", "#/agendar", "#/onde", "#/contato", "#/termos"]) {
+      await ir(hash);
+      const r = semPulo();
+      chk("S135 " + hash + ": a sequência de títulos visíveis começa no 1 e nunca pula nível", r === "", r);
+    }
+    await ir("#/");
+    chk("S136 no Início nenhum título recebe aria-level (só o que a tag já diz)", p.doc.querySelectorAll("[aria-level],[data-nivel-tela]").length === 0);
+    /* abrindo direto numa tela cujo conteúdo é criado depois (equipe vem do banco): os títulos novos também descem de nível */
+    const d = await abrir({ hash: "#/profissionais" }); await esperar(() => d.win.Navalha.telas && d.doc.querySelector("#team h3"), 4000); await dormir(400);
+    const vis2 = (el) => { for (let e = el; e && e.nodeType === 1; e = e.parentElement) { if (e.hidden || d.win.getComputedStyle(e).display === "none") return false; } return true; };
+    const ns = [...d.doc.querySelectorAll("h1,h2,h3,h4,h5,h6")].filter(vis2).map((h) => Number(h.getAttribute("aria-level")) || Number(h.tagName[1]));
+    chk("S137 abrir direto em #/profissionais: títulos criados depois também não pulam nível", ns.length >= 3 && ns[0] === 1 && ns.every((n, i) => i === 0 || n <= ns[i - 1] + 1), ns.join(">"));
+    chk("S134 sem erros de script", p.errosScript.length === 0, p.errosScript.join("|"));
+  }],
   ["Nota média sobre TODAS as avaliações (não só as 200 recentes)", async () => {
     const APROV = [
       { barbeiro_id: "julio-cezar", servico_id: "corte", nome: "João", nota_barbeiro: 5, nota_servico: 4, comentario: "Ótimo", criado_em: "2026-11-01T10:00:00Z" },
