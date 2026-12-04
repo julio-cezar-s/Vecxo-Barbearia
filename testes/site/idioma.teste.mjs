@@ -12,6 +12,18 @@ const resultados = [];
 const chk = (nome, cond, extra = "") => resultados.push({ nome, ok: !!cond, extra });
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 async function esperar(cond, ms = 8000) { const t = Date.now(); while (Date.now() - t < ms) { if (cond()) return true; await dormir(25); } return false; }
+/* Espera a página parar de mudar (dados chegando de forma assíncrona): o HTML igual em 4 leituras seguidas.
+   Sem isso, a "foto inicial" do teste podia ser tirada antes de contatos e equipe aparecerem (falhava só sob carga). */
+async function estabilizar(p, ms = 10000) {
+  const t = Date.now(); let ultimo = null, iguais = 0;
+  while (Date.now() - t < ms) {
+    const atual = p.doc.body.innerHTML;
+    iguais = atual === ultimo ? iguais + 1 : 0; ultimo = atual;
+    if (iguais >= 4) return true;
+    await dormir(120);
+  }
+  return false;
+}
 const norm = (s) => String(s).replace(/\s+/g, " ").trim();
 
 const site = fs.mkdtempSync(path.join(os.tmpdir(), "vecxo-idioma-"));
@@ -134,6 +146,7 @@ const cenarios = [
   ["Trocar para inglês e voltar", async () => {
     const p = await abrir();
     const limpo = (h) => h.replace(/ class=""/g, ""); /* o menu deixa class="" depois de marcar o idioma ativo */
+    chk("I9 a página termina de carregar os dados antes da comparação", await estabilizar(p));
     const antes = p.texto(), htmlAntes = limpo(p.doc.body.innerHTML);
     chk("I10 botão de idioma aparece (com JavaScript)", p.$("idiomaBtn").hidden === false);
     chk("I11 abre em português do Brasil", p.doc.documentElement.lang === "pt-BR" && p.$("idiomaBtn").getAttribute("aria-label") === "Escolher idioma");
