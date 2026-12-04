@@ -1,6 +1,6 @@
 /* Todas as conversas com o banco (Supabase) ficam aqui. */
+import { montarPayloadNegocio } from "../utilitarios/negocio.js";
 import { supabase } from "../configuracao/supabase.js";
-import { formatarFone } from "../utilitarios/formatar.js";
 import { fixarIds } from "../utilitarios/listas.js";
 import { numero } from "../utilitarios/validar.js";
 
@@ -57,34 +57,10 @@ async function sincronizar(tabela, atuais, originais) {
   if (remover.length) checar(await supabase.from(tabela).delete().in("id", remover));
 }
 
-export async function salvarNegocio({ config, contatos }, contatosOriginais) {
-  checar(await supabase.from("configuracao").upsert({
-    id: 1,
-    email: config.email.trim(),
-    instagram: config.instagram.trim(),
-    endereco: config.endereco.trim(),
-    referencia: config.referencia.trim(),
-    fuso_horario: config.fuso_horario,
-    atualizado_em: new Date().toISOString()
-  }));
-
-  const linhas = contatos.map((c, i) => {
-    const digitos = String(c.numero).replace(/\D/g, "");
-    return {
-      id: c.id,
-      rotulo: c.rotulo.trim(),
-      tipo: c.tipo,
-      numero: digitos,
-      exibicao: (c.exibicao || "").trim() || formatarFone(digitos),
-      principal: c.tipo === "whatsapp" && Boolean(c.principal),
-      ordem: i + 1
-    };
-  });
-  /* O principal precisa ser escolhido de propósito (a validação exige). Nenhum número é marcado sozinho. */
-
-  /* Desmarca o principal antigo antes, por causa da regra "só um principal". */
-  checar(await supabase.from("contatos").update({ principal: false }).eq("principal", true));
-  await sincronizar("contatos", linhas, contatosOriginais);
+/* Grava dados gerais e contatos numa transação só (função salvar_negocio, supabase/13): ou grava tudo, ou nada.
+   O principal escolhido de propósito pelo administrador é respeitado; nenhum número é marcado sozinho. */
+export async function salvarNegocio(rascunho) {
+  checar(await supabase.rpc("salvar_negocio", montarPayloadNegocio(rascunho)));
 }
 
 export async function salvarHorarios(horarios) {

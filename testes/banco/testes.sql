@@ -765,4 +765,75 @@ select teste.chk('M4 o uso normal continua: anon lê serviços e authenticated (
 select teste.chk('M5 TRUNCATE por visitante ou por logado é recusado',
   teste.erra('anon', null, 'truncate public.agendamentos') and teste.erra('authenticated', '00000000-0000-0000-0000-0000000000a1', 'truncate public.financeiro_lancamentos'));
 delete from public.financeiro_lancamentos;
+\echo === N. Salvar dados do negócio (13): tudo ou nada
+do $$
+declare
+  adm text := '00000000-0000-0000-0000-0000000000a1'; comum text := '00000000-0000-0000-0000-0000000000b2';
+  c1 uuid := '11111111-0000-0000-0000-000000000001'; c2 uuid := '11111111-0000-0000-0000-000000000002'; c3 uuid := '11111111-0000-0000-0000-000000000003';
+  cfg jsonb := '{"email":"novo@teste.com","instagram":"@novo","endereco":"Rua Nova, 1","referencia":"Perto","fuso_horario":"America/Manaus"}';
+  ok_lista jsonb; antes_cfg jsonb; antes_ct jsonb; depois_ct jsonb; n bigint; e boolean;
+begin
+  delete from public.contatos;
+  update public.configuracao set email = 'antigo@teste.com', instagram = '@antigo', endereco = 'Rua Velha', referencia = '', fuso_horario = 'America/Porto_Velho' where id = 1;
+  insert into public.contatos (id, rotulo, tipo, numero, exibicao, principal, ordem) values
+    (c1, 'Recepção', 'whatsapp', '5569992736701', '(69) 99273-6701', true, 1),
+    (c2, 'Fixo', 'telefone', '556934410000', '(69) 3441-0000', false, 2);
+  ok_lista := jsonb_build_array(
+    jsonb_build_object('id', c1, 'rotulo', 'Recepção', 'tipo', 'whatsapp', 'numero', '5569992736701', 'exibicao', '(69) 99273-6701', 'principal', true, 'ordem', 1),
+    jsonb_build_object('id', c3, 'rotulo', 'Julio', 'tipo', 'whatsapp', 'numero', '5569988887777', 'exibicao', '(69) 98888-7777', 'principal', false, 'ordem', 2));
+
+  perform teste.chk('N1 visitante (anon) não chama',
+    teste.erra('anon', null, format('select public.salvar_negocio(%L::jsonb, %L::jsonb)', cfg, ok_lista)));
+  perform teste.chk('N2 logado que NÃO é admin não chama e nada muda',
+    teste.erra('authenticated', comum, format('select public.salvar_negocio(%L::jsonb, %L::jsonb)', cfg, ok_lista))
+    and (select email from public.configuracao where id = 1) = 'antigo@teste.com' and (select count(*) from public.contatos) = 2);
+
+  -- caminho feliz: troca o fixo (c2) por um novo WhatsApp (c3), mantém o principal em c1
+  e := teste.erra('authenticated', adm, format('select public.salvar_negocio(%L::jsonb, %L::jsonb)', cfg, ok_lista));
+  perform teste.chk('N3 admin salva sem erro', not e);
+  perform teste.chk('N4 dados gerais gravados', (select (email, instagram, endereco, referencia, fuso_horario) = ('novo@teste.com', '@novo', 'Rua Nova, 1', 'Perto', 'America/Manaus') from public.configuracao where id = 1));
+  perform teste.chk('N5 contatos: c1 mantido, c3 criado, c2 removido, ordem certa',
+    (select string_agg(id::text || ':' || ordem, ',' order by ordem) from public.contatos) = c1 || ':1,' || c3 || ':2');
+  perform teste.chk('N6 exatamente um principal e é o c1', (select count(*) from public.contatos where principal) = 1 and (select principal from public.contatos where id = c1));
+
+  -- falhas no meio: nada pode mudar (nem os dados gerais, nem o principal)
+  select to_jsonb(c) into antes_cfg from public.configuracao c where id = 1;
+  select jsonb_agg(to_jsonb(x) order by id) into antes_ct from public.contatos x;
+
+  e := teste.erra('authenticated', adm, format('select public.salvar_negocio(%L::jsonb, %L::jsonb)',
+        '{"email":"mudou@teste.com","instagram":"","endereco":"","referencia":"","fuso_horario":"America/Manaus"}',
+        jsonb_build_array(jsonb_build_object('id', c1, 'rotulo', 'Recepção', 'tipo', 'whatsapp', 'numero', '123', 'exibicao', 'x', 'principal', false, 'ordem', 1))));
+  select jsonb_agg(to_jsonb(x) order by id) into depois_ct from public.contatos x;
+  perform teste.chk('N7 número inválido no 2º passo: erro e NADA muda (dados gerais e principal intactos)',
+    e and (select to_jsonb(c) from public.configuracao c where id = 1) = antes_cfg and depois_ct = antes_ct);
+
+  e := teste.erra('authenticated', adm, format('select public.salvar_negocio(%L::jsonb, %L::jsonb)', '{"email":"x","instagram":"","endereco":"","referencia":"","fuso_horario":"Marte/Olympus"}', ok_lista));
+  perform teste.chk('N8 fuso horário inexistente é recusado e nada muda', e and (select to_jsonb(c) from public.configuracao c where id = 1) = antes_cfg);
+
+  e := teste.erra('authenticated', adm, format('select public.salvar_negocio(%L::jsonb, %L::jsonb)', cfg,
+        jsonb_build_array(
+          jsonb_build_object('id', c1, 'rotulo', 'A', 'tipo', 'whatsapp', 'numero', '5569992736701', 'exibicao', 'a', 'principal', true, 'ordem', 1),
+          jsonb_build_object('id', c3, 'rotulo', 'B', 'tipo', 'whatsapp', 'numero', '5569988887777', 'exibicao', 'b', 'principal', true, 'ordem', 2))));
+  select jsonb_agg(to_jsonb(x) order by id) into depois_ct from public.contatos x;
+  perform teste.chk('N9 dois principais na lista: erro e nada muda', e and depois_ct = antes_ct);
+
+  e := teste.erra('authenticated', adm, format('select public.salvar_negocio(%L::jsonb, %L::jsonb)', cfg,
+        jsonb_build_array(jsonb_build_object('rotulo', 'Sem id', 'tipo', 'whatsapp', 'numero', '5569992736701', 'exibicao', 'a', 'principal', true, 'ordem', 1))));
+  select jsonb_agg(to_jsonb(x) order by id) into depois_ct from public.contatos x;
+  perform teste.chk('N10 contato sem id: erro e nada muda (nada é apagado por engano)', e and depois_ct = antes_ct);
+
+  e := teste.erra('authenticated', adm, format('select public.salvar_negocio(%L::jsonb, %L::jsonb)', cfg, '{"nao":"e lista"}'::jsonb));
+  perform teste.chk('N11 lista de contatos que não é lista é recusada', e);
+
+  -- lista vazia remove todos os contatos (comportamento antigo do painel ao apagar todos)
+  e := teste.erra('authenticated', adm, format('select public.salvar_negocio(%L::jsonb, %L::jsonb)', cfg, '[]'::jsonb));
+  perform teste.chk('N12 lista vazia apaga os contatos (e só isso)', not e and (select count(*) from public.contatos) = 0 and (select email from public.configuracao where id = 1) = 'novo@teste.com');
+
+  perform teste.chk('N13 função: security definer, search_path fixo, sem execute para público nem visitante',
+    (select prosecdef and exists (select 1 from unnest(proconfig) c where c like 'search_path=%') from pg_proc where proname = 'salvar_negocio')
+    and not has_function_privilege('anon', 'public.salvar_negocio(jsonb, jsonb)', 'execute')
+    and has_function_privilege('authenticated', 'public.salvar_negocio(jsonb, jsonb)', 'execute')
+    and not exists (select 1 from pg_proc p, unnest(p.proacl) a where p.proname = 'salvar_negocio' and a::text like '=%'));
+  delete from public.contatos;
+end $$;
 \echo === FIM

@@ -11,7 +11,7 @@ export default function Negocio({ dados, recarregar }) {
   const { rascunho, setRascunho, erros, salvando, sujo, salvar } = useRascunho(
     { config: dados.config, contatos: dados.contatos },
     validarNegocio,
-    async (r) => { await salvarNegocio(r, dados.contatos); await recarregar(); },
+    async (r) => { await salvarNegocio(r); await recarregar(); },
     "Dados salvos. O site já mostra as mudanças."
   );
   const { config, contatos } = rascunho;
