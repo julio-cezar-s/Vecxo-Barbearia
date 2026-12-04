@@ -845,4 +845,133 @@ select teste.chk('O2 cada admin continua vendo só a si mesmo',
   teste.conta('anon', null, 'public.administradores') = -1);
 select teste.chk('O3 as três chaves estrangeiras têm índice',
   (select count(*) from pg_indexes where schemaname = 'public' and indexname in ('agendamentos_servico_id_idx', 'dispositivos_notificacao_user_id_idx', 'servicos_categoria_idx')) = 3);
+\echo === P. Fotos dos profissionais (15)
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-0000000000c1', 'julio@teste.com'), ('00000000-0000-0000-0000-0000000000c2', 'cayna@teste.com') on conflict do nothing;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'adm@teste.com'), ('00000000-0000-0000-0000-0000000000b2', 'comum@teste.com') on conflict do nothing;
+insert into public.administradores (user_id) values ('00000000-0000-0000-0000-0000000000a1') on conflict do nothing;
+do $$
+declare
+  adm text := '00000000-0000-0000-0000-0000000000a1'; comum text := '00000000-0000-0000-0000-0000000000b2';
+  p1 text := '00000000-0000-0000-0000-0000000000c1'; p2 text := '00000000-0000-0000-0000-0000000000c2';
+  e boolean; n bigint; u text; u2 text; foto_c text; foto_j_antes text; nome_j text;
+begin
+  select foto_url into foto_j_antes from public.barbeiros where id = 'julio-cezar';
+  select foto_url into foto_c from public.barbeiros where id = 'cayna';
+  select nome into nome_j from public.barbeiros where id = 'julio-cezar';
+
+  -- vínculos: só administrador cria (aqui pelo "servidor", como a função de convite fará)
+  insert into public.profissionais_usuarios (user_id, barbeiro_id) values (p1::uuid, 'julio-cezar'), (p2::uuid, 'cayna');
+  perform teste.chk('P1 profissional vê só o próprio vínculo; admin vê todos; comum e visitante nenhum',
+    teste.conta('authenticated', p1, 'public.profissionais_usuarios') = 1 and teste.conta('authenticated', p2, 'public.profissionais_usuarios') = 1
+    and teste.conta('authenticated', adm, 'public.profissionais_usuarios') = 2 and teste.conta('authenticated', comum, 'public.profissionais_usuarios') = 0
+    and teste.conta('anon', null, 'public.profissionais_usuarios') = -1);
+  perform teste.chk('P2 profissional não consegue se vincular a outro barbeiro nem criar vínculo',
+    teste.erra('authenticated', p1, format($q$insert into public.profissionais_usuarios (user_id, barbeiro_id) values (%L, 'cayna')$q$, comum))
+    and teste.afeta('authenticated', p1, $q$update public.profissionais_usuarios set barbeiro_id = 'cayna'$q$) = 0
+    and teste.afeta('authenticated', comum, format($q$insert into public.profissionais_usuarios (user_id, barbeiro_id) values (%L, 'julio-cezar')$q$, comum)) = -1
+    and teste.afeta('authenticated', p1, $q$delete from public.profissionais_usuarios$q$) = 0);
+  perform teste.chk('P3 um barbeiro só pode ter um login; admin consegue gerenciar',
+    teste.erra('authenticated', adm, format($q$insert into public.profissionais_usuarios (user_id, barbeiro_id) values (%L, 'cayna')$q$, comum))
+    and teste.afeta('authenticated', adm, format($q$delete from public.profissionais_usuarios where user_id = %L$q$, p2)) = 1);
+  insert into public.profissionais_usuarios (user_id, barbeiro_id) values (p2::uuid, 'cayna');
+
+  perform set_config('request.jwt.claim.sub', p1, true); set local role authenticated;
+  select public.meu_barbeiro() into u; reset role;
+  perform set_config('request.jwt.claim.sub', comum, true); set local role authenticated;
+  select public.meu_barbeiro() into u2; reset role;
+  perform teste.chk('P4 meu_barbeiro devolve o barbeiro certo (e nulo para quem não é profissional)', u = 'julio-cezar' and u2 is null);
+
+  -- bucket
+  perform teste.chk('P5 bucket público, só JPEG, até 300 KB',
+    (select public and file_size_limit = 307200 and allowed_mime_types = array['image/jpeg'] from storage.buckets where id = 'fotos-profissionais'));
+
+  -- envio de arquivos (políticas do Storage)
+  perform teste.chk('P6 profissional envia o arquivo do próprio barbeiro',
+    teste.afeta('authenticated', p1, $q$insert into storage.objects (bucket_id, name) values ('fotos-profissionais', 'julio-cezar.jpg')$q$) = 1);
+  perform teste.chk('P7 profissional NÃO envia arquivo de outro barbeiro',
+    teste.erra('authenticated', p1, $q$insert into storage.objects (bucket_id, name) values ('fotos-profissionais', 'cayna.jpg')$q$));
+  perform teste.chk('P8 nome fora do padrão é recusado (outra extensão, pasta, nome livre)',
+    teste.erra('authenticated', p1, $q$insert into storage.objects (bucket_id, name) values ('fotos-profissionais', 'julio-cezar.png')$q$)
+    and teste.erra('authenticated', p1, $q$insert into storage.objects (bucket_id, name) values ('fotos-profissionais', 'x/julio-cezar.jpg')$q$)
+    and teste.erra('authenticated', p1, $q$insert into storage.objects (bucket_id, name) values ('fotos-profissionais', 'extra.jpg')$q$)
+    and teste.erra('authenticated', adm, $q$insert into storage.objects (bucket_id, name) values ('fotos-profissionais', 'pasta/x.jpg')$q$)
+    and teste.erra('authenticated', adm, $q$insert into storage.objects (bucket_id, name) values ('fotos-profissionais', 'virus.exe')$q$));
+  perform teste.chk('P9 usuário comum e visitante não enviam nada',
+    teste.erra('authenticated', comum, $q$insert into storage.objects (bucket_id, name) values ('fotos-profissionais', 'julio-cezar.jpg')$q$)
+    and teste.erra('anon', null, $q$insert into storage.objects (bucket_id, name) values ('fotos-profissionais', 'julio-cezar.jpg')$q$));
+  perform teste.chk('P10 administrador envia a foto de qualquer barbeiro',
+    teste.afeta('authenticated', adm, $q$insert into storage.objects (bucket_id, name) values ('fotos-profissionais', 'cayna.jpg')$q$) = 1);
+  perform teste.chk('P11 profissional não enxerga, troca nem apaga o arquivo do outro; no próprio, sim',
+    teste.afeta('authenticated', p1, $q$update storage.objects set metadata = '{}' where bucket_id = 'fotos-profissionais' and name = 'cayna.jpg'$q$) = 0
+    and teste.afeta('authenticated', p1, $q$delete from storage.objects where bucket_id = 'fotos-profissionais' and name = 'cayna.jpg'$q$) = 0
+    and teste.afeta('authenticated', p1, $q$update storage.objects set metadata = '{}' where bucket_id = 'fotos-profissionais' and name = 'julio-cezar.jpg'$q$) = 1
+    and (select count(*) from storage.objects where bucket_id = 'fotos-profissionais') = 2);
+  perform teste.chk('P12 profissional não consegue mexer no bucket antigo "fotos" (só admin)',
+    teste.erra('authenticated', p1, $q$insert into storage.objects (bucket_id, name) values ('fotos', 'julio-cezar.jpg')$q$)
+    and teste.afeta('authenticated', p1, $q$delete from storage.objects where bucket_id = 'fotos'$q$) = 0);
+
+  -- definir_minha_foto
+  perform teste.chk('P13 o profissional não consegue gravar direto em barbeiros (nem foto, nem nome)',
+    teste.afeta('authenticated', p1, $q$update public.barbeiros set foto_url = 'https://mal.exemplo/x.jpg' where id = 'julio-cezar'$q$) = 0
+    and teste.afeta('authenticated', p1, $q$update public.barbeiros set nome = 'Hackeado'$q$) = 0
+    and (select nome from public.barbeiros where id = 'julio-cezar') = nome_j);
+  perform set_config('request.jwt.claim.sub', p1, true); set local role authenticated;
+  select public.definir_minha_foto() into u; reset role;
+  perform teste.chk('P14 definir_minha_foto grava o endereço do arquivo do próprio barbeiro, com versão',
+    u like 'https://ekirbhaxxeazroelljdr.supabase.co/storage/v1/object/public/fotos-profissionais/julio-cezar.jpg?v=%'
+    and (select foto_url from public.barbeiros where id = 'julio-cezar') = u
+    and (select foto_url from public.barbeiros where id = 'cayna') is not distinct from foto_c);
+  perform teste.chk('P15 profissional não troca a foto de outro, mesmo indicando o id',
+    teste.erra('authenticated', p1, $q$select public.definir_minha_foto('cayna')$q$)
+    and (select foto_url from public.barbeiros where id = 'cayna') is not distinct from foto_c);
+  perform teste.chk('P16 usuário comum e visitante não chamam definir_minha_foto',
+    teste.erra('authenticated', comum, $q$select public.definir_minha_foto()$q$)
+    and teste.erra('authenticated', comum, $q$select public.definir_minha_foto('julio-cezar')$q$)
+    and teste.erra('anon', null, $q$select public.definir_minha_foto('julio-cezar')$q$));
+  perform teste.chk('P17 sem arquivo enviado, não grava endereço (o foto_url não aponta para o nada)',
+    teste.erra('authenticated', adm, $q$select public.definir_minha_foto('inexistente')$q$)
+    and (select count(*) from public.barbeiros where foto_url like '%inexistente%') = 0);
+  delete from storage.objects where bucket_id = 'fotos-profissionais' and name = 'julio-cezar.jpg';
+  perform teste.chk('P18 arquivo ausente: erro claro e foto anterior preservada',
+    teste.erra('authenticated', p1, $q$select public.definir_minha_foto()$q$)
+    and (select foto_url from public.barbeiros where id = 'julio-cezar') = u);
+  e := teste.erra('authenticated', adm, $q$select public.definir_minha_foto('cayna')$q$);
+  select foto_url into u from public.barbeiros where id = 'cayna';
+  perform teste.chk('P19 administrador define a foto de qualquer barbeiro',
+    not e and u like '%/fotos-profissionais/cayna.jpg?v=%');
+  perform teste.chk('P19b administrador sem vínculo precisa indicar de qual barbeiro é a foto',
+    teste.erra('authenticated', adm, $q$select public.definir_minha_foto()$q$));
+  select foto_url into u from public.barbeiros where id = 'julio-cezar';
+
+  -- versão muda quando o arquivo muda (evita foto antiga no cache)
+  insert into storage.objects (bucket_id, name, updated_at) values ('fotos-profissionais', 'julio-cezar.jpg', now() + interval '1 hour');
+  perform set_config('request.jwt.claim.sub', p1, true); set local role authenticated;
+  select public.definir_minha_foto() into u2; reset role;
+  perform teste.chk('P20 trocar a foto muda o "?v=" do endereço', u2 <> u and u2 like '%julio-cezar.jpg?v=%');
+
+  perform teste.chk('P21 funções: security definer, search_path fixo, sem execute para público nem visitante',
+    (select bool_and(prosecdef and exists (select 1 from unnest(proconfig) c where c like 'search_path=%')) from pg_proc where proname in ('definir_minha_foto', 'meu_barbeiro'))
+    and not has_function_privilege('anon', 'public.definir_minha_foto(text)', 'execute')
+    and not has_function_privilege('anon', 'public.meu_barbeiro()', 'execute')
+    and not exists (select 1 from pg_proc p, unnest(p.proacl) a where p.proname in ('definir_minha_foto', 'meu_barbeiro') and a::text like '=%'));
+
+  -- cascata: apagar barbeiro ou usuário remove o vínculo
+  insert into public.barbeiros (id, nome) values ('temp-p', 'Temp');
+  insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000c3', 'temp@teste.com');
+  insert into public.profissionais_usuarios (user_id, barbeiro_id) values ('00000000-0000-0000-0000-0000000000c3', 'temp-p');
+  delete from public.barbeiros where id = 'temp-p';
+  perform teste.chk('P22 apagar o barbeiro apaga o vínculo', not exists (select 1 from public.profissionais_usuarios where barbeiro_id = 'temp-p'));
+  insert into public.barbeiros (id, nome) values ('temp-q', 'Temp');
+  insert into public.profissionais_usuarios (user_id, barbeiro_id) values ('00000000-0000-0000-0000-0000000000c3', 'temp-q');
+  delete from auth.users where id = '00000000-0000-0000-0000-0000000000c3';
+  perform teste.chk('P23 apagar o login apaga o vínculo', not exists (select 1 from public.profissionais_usuarios where barbeiro_id = 'temp-q'));
+  delete from public.barbeiros where id = 'temp-q';
+
+  -- limpeza
+  delete from storage.objects where bucket_id = 'fotos-profissionais';
+  delete from public.profissionais_usuarios;
+  update public.barbeiros set foto_url = foto_j_antes where id = 'julio-cezar';
+  update public.barbeiros set foto_url = foto_c where id = 'cayna';
+end $$;
 \echo === FIM

@@ -3,10 +3,11 @@ create extension btree_gist with schema extensions;
 create extension pgcrypto with schema extensions;
 create table auth.users(id uuid primary key default gen_random_uuid(), email text);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;
-create table storage.buckets(id text primary key, name text, public boolean);
-create table storage.objects(id uuid default gen_random_uuid(), bucket_id text);
+create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text, updated_at timestamptz default now(), metadata jsonb);
 alter table storage.objects enable row level security;
-grant usage on schema auth, extensions to anon, authenticated;
+grant usage on schema auth, extensions, storage to anon, authenticated;
+grant select, insert, update, delete on storage.objects to anon, authenticated;
 
 -- pg_net de mentira: em vez de chamar a internet, anota cada chamada em net.chamadas.
 -- Se a configuração teste.falha_net estiver ligada, a chamada dá erro (para provar que o gatilho nunca atrapalha o agendamento).

@@ -9,7 +9,7 @@ export PGOPTIONS="-c search_path=public,extensions"
 PSQL="psql -X -q -v ON_ERROR_STOP=1"
 $PSQL -d postgres -c "drop database if exists $DB" -c "create database $DB template template0 encoding 'UTF8' lc_collate 'C' lc_ctype 'C'" 2>/dev/null
 $PSQL -d "$DB" -f stubs-supabase.sql 2>&1 | grep -v NOTICE
-for f in 01-tabelas 02-seguranca 03-dados-iniciais 04-tempo-real 05-remover-exemplos 06-protecao-agendamento 07-vagas 08-avaliacoes 09-notificacoes 10-financeiro 11-resumo-avaliacoes 12-privilegios-tabelas 13-salvar-negocio 14-desempenho; do
+for f in 01-tabelas 02-seguranca 03-dados-iniciais 04-tempo-real 05-remover-exemplos 06-protecao-agendamento 07-vagas 08-avaliacoes 09-notificacoes 10-financeiro 11-resumo-avaliacoes 12-privilegios-tabelas 13-salvar-negocio 14-desempenho 15-fotos-profissionais; do
   $PSQL -d "$DB" -f "$SUP/$f.sql" 2>&1 | grep -v NOTICE
 done
 
