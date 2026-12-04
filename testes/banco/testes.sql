@@ -836,4 +836,13 @@ begin
     and not exists (select 1 from pg_proc p, unnest(p.proacl) a where p.proname = 'salvar_negocio' and a::text like '=%'));
   delete from public.contatos;
 end $$;
+\echo === O. Desempenho (14)
+select teste.chk('O1 política "ver a si mesmo" calcula auth.uid() uma vez (select auth.uid())',
+  (select qual ilike '%select auth.uid()%' from pg_policies where tablename = 'administradores' and policyname = 'ver a si mesmo'));
+select teste.chk('O2 cada admin continua vendo só a si mesmo',
+  teste.conta('authenticated', '00000000-0000-0000-0000-0000000000a1', 'public.administradores') = 1 and
+  teste.conta('authenticated', '00000000-0000-0000-0000-0000000000b2', 'public.administradores') = 0 and
+  teste.conta('anon', null, 'public.administradores') = -1);
+select teste.chk('O3 as três chaves estrangeiras têm índice',
+  (select count(*) from pg_indexes where schemaname = 'public' and indexname in ('agendamentos_servico_id_idx', 'dispositivos_notificacao_user_id_idx', 'servicos_categoria_idx')) = 3);
 \echo === FIM
