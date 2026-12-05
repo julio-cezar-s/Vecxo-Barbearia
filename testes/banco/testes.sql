@@ -886,6 +886,13 @@ begin
     teste.conta('authenticated', p1, 'public.barbeiros') = 1 and teste.conta('authenticated', p2, 'public.barbeiros') = 1
     and teste.conta('authenticated', comum, 'public.barbeiros') = 0 and teste.conta('authenticated', adm, 'public.barbeiros') >= 2);
 
+  update public.profissionais_usuarios set email = 'julio@teste.com' where user_id = p1::uuid;
+  perform teste.chk('P4c coluna de e-mail (16): o profissional vê o próprio e-mail, e só o próprio vínculo',
+    (select count(*) from information_schema.columns where table_name = 'profissionais_usuarios' and column_name = 'email') = 1
+    and teste.afeta('authenticated', p1, $q$update public.profissionais_usuarios set email = 'outro@x.com'$q$) = 0
+    and teste.conta('authenticated', p2, 'public.profissionais_usuarios') = 1
+    and (select email from public.profissionais_usuarios where user_id = p1::uuid) = 'julio@teste.com');
+
   -- bucket
   perform teste.chk('P5 bucket público, só JPEG, até 300 KB',
     (select public and file_size_limit = 307200 and allowed_mime_types = array['image/jpeg'] from storage.buckets where id = 'fotos-profissionais'));

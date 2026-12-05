@@ -17,6 +17,7 @@ export const supabase = {
   storage: {
     from(balde) { return { upload: async (caminho, arquivo, opcoes) => (sb().upload ? sb().upload(balde, caminho, arquivo, opcoes) : { data: {}, error: null }) }; }
   },
+  functions: { invoke: async (nome, opcoes) => (sb().funcao ? sb().funcao(nome, opcoes) : { data: { ok: true }, error: null }) },
   rpc: async (nome, args) => (sb().rpc ? sb().rpc(nome, args) : { data: null, error: null }),
   from(tabela) {
     const vazio = { data: null, error: null };

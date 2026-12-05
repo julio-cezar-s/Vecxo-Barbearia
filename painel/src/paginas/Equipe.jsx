@@ -5,6 +5,7 @@ import { useRascunho } from "../componentes/useRascunho.js";
 import { salvarEquipe } from "../dados/consultas.js";
 import { validarEquipe } from "../utilitarios/validar.js";
 import FotoProfissional from "../componentes/FotoProfissional.jsx";
+import AcessoProfissional from "../componentes/AcessoProfissional.jsx";
 import { mover } from "../utilitarios/listas.js";
 
 export default function Equipe({ dados, recarregar }) {
@@ -59,6 +60,11 @@ export default function Equipe({ dados, recarregar }) {
                 ajuda="Separe por vírgula."
               />
               <Campo id={`b${i}-bio`} classe="largo" rotulo="Apresentação" tipo="textarea" valor={b.bio} aoMudar={(v) => mudar(i, "bio", v)} />
+              {!b._novo && (
+                <div className="largo">
+                  <AcessoProfissional barbeiro={b} emailInicial={(dados.acessos || {})[b.id] || ""} />
+                </div>
+              )}
               <label className="adm-interruptor largo">
                 <input type="checkbox" checked={b.ativo} onChange={(e) => mudar(i, "ativo", e.target.checked)} />
                 Ativo (aparece no site e recebe agendamentos)

@@ -23,14 +23,15 @@ function checar(resposta) {
 }
 
 export async function carregarTudo() {
-  const [config, contatos, horarios, categorias, servicos, barbeiros, vagas] = await Promise.all([
+  const [config, contatos, horarios, categorias, servicos, barbeiros, vagas, acessos] = await Promise.all([
     supabase.from("configuracao").select("*").eq("id", 1).maybeSingle(),
     supabase.from("contatos").select("*").order("ordem"),
     supabase.from("horarios").select("*"),
     supabase.from("categorias").select("*").order("ordem"),
     supabase.from("servicos").select("*").order("ordem"),
     supabase.from("barbeiros").select("*").order("ordem"),
-    supabase.from("vagas").select("*").order("ordem")
+    supabase.from("vagas").select("*").order("ordem"),
+    supabase.from("profissionais_usuarios").select("barbeiro_id,email")
   ]);
 
   const mapaHorarios = {};
@@ -46,7 +47,9 @@ export async function carregarTudo() {
     barbeiros: checar(barbeiros) || [],
     /* Se a tabela de vagas ainda não existir, o resto do painel continua funcionando. */
     vagas: vagas.error ? [] : vagas.data || [],
-    vagasOk: !vagas.error
+    vagasOk: !vagas.error,
+    /* barbeiro_id -> e-mail do login do profissional; se a tabela ainda não existir, ninguém tem acesso */
+    acessos: acessos.error ? {} : Object.fromEntries((acessos.data || []).map((a) => [a.barbeiro_id, a.email || "(sem e-mail registrado)"]))
   };
 }
 

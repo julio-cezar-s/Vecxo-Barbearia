@@ -6,3 +6,9 @@
 .adm-foto-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip-path: inset(50%); }
 .adm-foto-acoes .ajuda { color: var(--muted); font-size: .82rem; }
 .adm-foto-erro { color: var(--danger); font-size: .88rem; overflow-wrap: anywhere; }
+
+/* Acesso (login) do profissional, na aba Equipe */
+.adm-acesso { display: grid; gap: .7rem; padding-top: .9rem; border-top: 1px solid var(--line); }
+.adm-acesso h3 { font-size: .9rem; letter-spacing: .08em; color: var(--accent-texto); }
+.adm-acesso-info { color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
+.adm-acesso-form { display: grid; gap: .8rem; max-width: 420px; }
