@@ -12,3 +12,14 @@
 .adm-acesso h3 { font-size: .9rem; letter-spacing: .08em; color: var(--accent-texto); }
 .adm-acesso-info { color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
 .adm-acesso-form { display: grid; gap: .8rem; max-width: 420px; }
+
+/* Bloqueio de horários (aba Horários) */
+.adm-bloqueios { margin-top: 2rem; display: grid; gap: 1rem; }
+.adm-bloqueios h2 { font-size: 1.15rem; }
+.adm-form-grade { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); align-items: start; }
+.adm-form-grade .largo { grid-column: 1 / -1; }
+.adm-bloqueios-lista { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; gap: .6rem; }
+.adm-bloqueio { display: flex; justify-content: space-between; align-items: center; gap: .8rem; flex-wrap: wrap; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 10px; }
+.adm-bloqueio > div:first-child { display: grid; gap: .15rem; min-width: 0; overflow-wrap: anywhere; }
+.adm-alerta { border-color: var(--accent); }
+.adm-alerta ul { margin: .4rem 0 0 1.1rem; }

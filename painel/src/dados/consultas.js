@@ -112,12 +112,27 @@ export async function salvarVagas(vagas, originais) {
   await sincronizar("vagas", linhas, originais);
 }
 
+/* ---------- Bloqueios de horário (supabase/17) ---------- */
+
+export async function listarBloqueios() {
+  return checar(await supabase.from("bloqueios").select("*").order("data", { ascending: true }).limit(300)) || [];
+}
+
+export async function criarBloqueio(linha) {
+  const r = await supabase.from("bloqueios").insert(linha).select().single();
+  return checar(r);
+}
+
+export async function apagarBloqueio(id) {
+  checar(await supabase.from("bloqueios").delete().eq("id", id));
+}
+
 /* ---------- Agendamentos ---------- */
 
 export async function listarAgendamentos(de, ate) {
   let consulta = supabase
     .from("agendamentos")
-    .select("id, criado_em, inicio, fim, nome, telefone, status, servicos(nome, preco), barbeiros(nome)")
+    .select("id, criado_em, inicio, fim, nome, telefone, status, barbeiro_id, servicos(nome, preco), barbeiros(nome)")
     .order("inicio", { ascending: true });
   if (de) consulta = consulta.gte("inicio", de.toISOString());
   if (ate) consulta = consulta.lt("inicio", ate.toISOString());

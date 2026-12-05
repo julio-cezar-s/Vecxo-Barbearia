@@ -18,6 +18,7 @@ export function listarLancamentos(de, ate) {
 
 export async function listarConsumo() { return { ok: true, linhas: [] }; }
 export async function listarAgendamentos(de, ate) {
+  if (globalThis.__bq && globalThis.__bq.agendamentos) return globalThis.__bq.agendamentos(de, ate);
   if (!globalThis.__agendamentosPendentes) return [];
   return new Promise((resolve) => {
     filas.agendamentos.push({ de, ate, responder: () => resolve([{ id: "a-" + (de ? de.getTime() : 0) }]) });
@@ -35,3 +36,8 @@ export const carregarTudo = () => new Promise(() => {});
 
 const nada = async () => {};
 export const salvarLancamento = nada, excluirLancamento = nada, salvarConsumo = nada, excluirConsumo = nada;
+
+/* Bloqueios de horário: o teste controla tudo por globalThis.__bq */
+export const listarBloqueios = () => globalThis.__bq.listar();
+export const criarBloqueio = (linha) => globalThis.__bq.criar(linha);
+export const apagarBloqueio = (id) => globalThis.__bq.apagar(id);

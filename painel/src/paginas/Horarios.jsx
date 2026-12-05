@@ -1,3 +1,4 @@
+import Bloqueios from "../componentes/Bloqueios.jsx";
 import BarraSalvar from "../componentes/BarraSalvar.jsx";
 import { useRascunho } from "../componentes/useRascunho.js";
 import { salvarHorarios } from "../dados/consultas.js";
@@ -59,6 +60,7 @@ export default function Horarios({ dados, recarregar }) {
         </div>
       </div>
       <BarraSalvar sujo={sujo} salvando={salvando} erros={erros} aoSalvar={salvar} />
+      <Bloqueios barbeiros={dados.barbeiros || []} fuso={(dados.config && dados.config.fuso_horario) || "America/Porto_Velho"} />
     </section>
   );
 }

@@ -10,7 +10,7 @@
     "teste": "node testes/site/agendamento.teste.mjs && node testes/site/idioma.teste.mjs && node testes/site/fontes.teste.mjs",
     "teste:navegador": "node testes/site/fontes.navegador.mjs && node testes/site/csp.navegador.mjs",
     "teste:banco": "bash testes/banco/rodar.sh",
-    "teste:painel": "node testes/painel/sw.teste.mjs && node testes/painel/financeiro.teste.mjs && node testes/painel/corrida.teste.mjs && node testes/painel/sessao.teste.mjs && node testes/painel/permissao.teste.mjs && node testes/painel/negocio.teste.mjs && node testes/painel/foto.teste.mjs && node --experimental-strip-types --no-warnings testes/painel/gerenciar.teste.mjs && node testes/painel/acesso.teste.mjs",
+    "teste:painel": "node testes/painel/sw.teste.mjs && node testes/painel/financeiro.teste.mjs && node testes/painel/corrida.teste.mjs && node testes/painel/sessao.teste.mjs && node testes/painel/permissao.teste.mjs && node testes/painel/negocio.teste.mjs && node testes/painel/foto.teste.mjs && node --experimental-strip-types --no-warnings testes/painel/gerenciar.teste.mjs && node testes/painel/acesso.teste.mjs && node testes/painel/bloqueios.teste.mjs",
     "teste:idioma": "node testes/site/idioma.teste.mjs"
   },
   "devDependencies": {

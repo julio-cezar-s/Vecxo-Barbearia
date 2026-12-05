@@ -593,6 +593,41 @@ const cenarios = [
     await usar(proximoDiaUtil());
     chk("S115 voltar a uma data válida volta a oferecer horários", horarios() > 0, String(horarios()));
   }],
+  ["Bloqueios de horário (feriado, folga) feitos pelo administrador", async () => {
+    // O banco devolve o bloqueio como "ocupado" em horarios_ocupados (supabase/17): o site só precisa deixar de oferecer o horário.
+    const dia = proximoDiaUtil();
+    const ISO = (h) => `${dia}T${h}:00-04:00`; // fuso da barbearia (Porto Velho)
+    const bloqueio = (ids, ini, fim) => ids.map((id) => ({ barbeiro_id: id, inicio: ISO(ini), fim: ISO(fim) }));
+    const TODOS = ["julio-cezar", "cayna"];
+    const horas = (p) => [...p.$("fTime").options].filter((o) => o.value).map((o) => o.value);
+    const ver = async (ocupados, barbeiro) => {
+      const p = await abrir({ ocupados: (c) => (c.p_data === dia ? ocupados : []) });
+      const ev = (el, t) => el.dispatchEvent(new p.win.Event(t, { bubbles: true }));
+      await dormir(250);
+      if (barbeiro) { p.$("fBarber").value = barbeiro; ev(p.$("fBarber"), "change"); }
+      p.$("fDate").value = dia; ev(p.$("fDate"), "change"); await dormir(250);
+      return { p, horas: horas(p) };
+    };
+
+    const livre = await ver([]);
+    chk("S138 sem bloqueio, o dia tem horários de manhã e de tarde", livre.horas.some((h) => h < "12:00") && livre.horas.some((h) => h >= "13:00"), livre.horas.join(","));
+
+    const meio = await ver(bloqueio(TODOS, "12:00", "19:00"));
+    chk("S139 bloqueio de 12h às 19h: continua oferecendo a manhã", meio.horas.includes("09:00") && meio.horas.includes("11:00"), meio.horas.join(","));
+    chk("S140 bloqueio de 12h às 19h: não oferece nenhum horário que comece ou invada o bloqueio", meio.horas.length > 0 && meio.horas.every((h) => h < "12:00") && !meio.horas.includes("11:30"), meio.horas.join(","));
+
+    const inteiro = await ver(bloqueio(TODOS, "00:00", "23:59"));
+    chk("S141 dia inteiro bloqueado: nenhum horário oferecido", inteiro.horas.length === 0, inteiro.horas.join(","));
+    chk("S142 dia inteiro bloqueado: o botão de agendar fica desativado", inteiro.p.$("bookBtn").disabled === true);
+
+    const so = bloqueio(["cayna"], "10:00", "12:00");
+    const qualquer = await ver(so);
+    chk("S143 só um profissional bloqueado: 'sem preferência' ainda oferece o horário (o outro atende)", qualquer.horas.includes("10:00"), qualquer.horas.join(","));
+    const cayna = await ver(so, "cayna");
+    chk("S144 só um profissional bloqueado: escolhendo ele, os horários do bloqueio somem", !cayna.horas.includes("10:00") && !cayna.horas.includes("11:00") && cayna.horas.includes("09:00") && cayna.horas.includes("12:00"), cayna.horas.join(","));
+    const julio = await ver(so, "julio-cezar");
+    chk("S145 só um profissional bloqueado: o outro profissional segue com o horário", julio.horas.includes("10:00"), julio.horas.join(","));
+  }],
   ["Data de 'hoje' no fuso da barbearia", async () => {
     // 2026-12-01 02:30 UTC = 2026-11-30 22:30 em Porto Velho; o aparelho está em Tóquio (já dia 01/12 11:30)
     const p = await abrir({ agora: "2026-12-01T02:30:00Z" });

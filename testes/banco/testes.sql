@@ -985,4 +985,107 @@ begin
   update public.barbeiros set foto_url = foto_j_antes where id = 'julio-cezar';
   update public.barbeiros set foto_url = foto_c where id = 'cayna';
 end $$;
+\echo === Q. Bloqueio de horários (17)
+create or replace function teste.tel(n int) returns text language sql immutable as $$
+  select (array['69992736701','69984159277','69981112233','69982223344','69983334455','69985556677','69986667788','69987778899'])[n] $$;
+create or replace function teste.bloq(cmd text) returns boolean language sql as $$ select teste.erra('authenticated', '00000000-0000-0000-0000-0000000000a1', cmd) $$;
+select teste.limpar();
+delete from public.bloqueios;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000a1', 'adm@teste.com'), ('00000000-0000-0000-0000-0000000000b2', 'comum@teste.com') on conflict do nothing;
+insert into public.administradores (user_id) values ('00000000-0000-0000-0000-0000000000a1') on conflict do nothing;
+
+-- Q1..Q3: quem mexe e o que é aceito
+select teste.chk('Q1 só administrador lê e escreve bloqueios (visitante e usuário comum não veem nem o motivo)',
+  teste.conta('anon', null, 'public.bloqueios') = -1 and teste.conta('authenticated', '00000000-0000-0000-0000-0000000000b2', 'public.bloqueios') = 0
+  and not teste.bloq(format($q$insert into public.bloqueios (data, motivo) values (%L, 'Feriado')$q$, teste.dia('terca'))));
+select teste.chk('Q2 usuário comum e visitante não criam, alteram nem apagam bloqueios',
+  teste.erra('authenticated', '00000000-0000-0000-0000-0000000000b2', format($q$insert into public.bloqueios (data) values (%L)$q$, teste.dia('terca')))
+  and teste.erra('anon', null, format($q$insert into public.bloqueios (data) values (%L)$q$, teste.dia('terca')))
+  and teste.afeta('authenticated', '00000000-0000-0000-0000-0000000000b2', $q$update public.bloqueios set motivo = 'x'$q$) = 0
+  and teste.afeta('authenticated', '00000000-0000-0000-0000-0000000000b2', $q$delete from public.bloqueios$q$) = 0
+  and (select count(*) from public.bloqueios) = 1);
+select teste.chk('Q2b admin enxerga o bloqueio e o motivo', teste.conta('authenticated', '00000000-0000-0000-0000-0000000000a1', 'public.bloqueios') = 1
+  and (select motivo from public.bloqueios) = 'Feriado');
+delete from public.bloqueios;
+select teste.chk('Q3 dados inválidos são recusados (fim antes do início, só um horário, vários dias com horas, período invertido, motivo enorme, profissional inexistente)',
+  teste.bloq(format($q$insert into public.bloqueios (data, inicio, fim) values (%L, '15:00', '12:00')$q$, teste.dia('terca')))
+  and teste.bloq(format($q$insert into public.bloqueios (data, inicio, fim) values (%L, '12:00', '12:00')$q$, teste.dia('terca')))
+  and teste.bloq(format($q$insert into public.bloqueios (data, inicio) values (%L, '12:00')$q$, teste.dia('terca')))
+  and teste.bloq(format($q$insert into public.bloqueios (data, data_fim, inicio, fim) values (%L, %L, '12:00', '15:00')$q$, teste.dia('terca'), teste.dia('terca2')))
+  and teste.bloq(format($q$insert into public.bloqueios (data, data_fim) values (%L, %L)$q$, teste.dia('terca2'), teste.dia('terca')))
+  and teste.bloq(format($q$insert into public.bloqueios (data, motivo) values (%L, %L)$q$, teste.dia('terca'), repeat('x', 121)))
+  and teste.bloq(format($q$insert into public.bloqueios (data, barbeiro_id) values (%L, 'fantasma')$q$, teste.dia('terca')))
+  and (select count(*) from public.bloqueios) = 0);
+
+-- Q4: meio expediente (feriado: atende até 12h, bloqueia o resto da tarde) para toda a barbearia
+insert into public.bloqueios (data, inicio, fim, motivo) values (teste.dia('terca'), '12:00', '19:00', 'Feriado');
+select teste.limpar_av();
+select teste.chk('Q4 antes do bloqueio o cliente agenda normalmente (10:00)', (teste.ag(1, 'julio-cezar', '10:00', teste.tel(1))->>'ok')::boolean);
+select teste.chk('Q4b o último horário que termina às 12:00 ainda é aceito (11:20 + 40 min)', (teste.ag(2, 'cayna', '11:20', teste.tel(2))->>'ok')::boolean);
+select teste.chk('Q4c horário dentro do bloqueio é recusado (12:00 e 15:00, os dois profissionais)',
+  teste.ag(3, 'julio-cezar', '12:00', teste.tel(3))->>'codigo' = 'indisponivel' and teste.ag(4, 'cayna', '15:00', teste.tel(4))->>'codigo' = 'indisponivel');
+select teste.chk('Q4d "sem preferência" também é recusado no bloqueio', teste.ag(5, 'qualquer', '14:00', teste.tel(5))->>'codigo' = 'indisponivel');
+select teste.chk('Q4e horário que COMEÇA antes mas invade o bloqueio é recusado (11:30 + 40 min passa de 12:00)', teste.ag(6, 'julio-cezar', '11:30', teste.tel(6))->>'codigo' = 'indisponivel');
+select teste.chk('Q4f serviço longo (combo 70 min às 10:50) que invade o bloqueio é recusado; um combo às 09:30 cabe',
+  teste.ag(7, 'cayna', '10:50', teste.tel(7), serv => 'combo')->>'codigo' = 'indisponivel'
+  and (teste.ag(7, 'cayna', '09:30', teste.tel(7), serv => 'combo')->>'ok')::boolean);
+select teste.chk('Q4g nada foi gravado pelos pedidos recusados (só os 3 aceitos: 10:00, 11:20 e o combo das 09:30)', (select count(*) from public.agendamentos) = 3);
+select teste.chk('Q4h outro dia não é afetado', (teste.ag(8, 'cayna', '15:00', teste.tel(8), dia => teste.dia('terca2'))->>'ok')::boolean);
+
+-- Q5: horarios_ocupados (o que o site usa) mostra o bloqueio como ocupado, sem motivo
+select teste.chk('Q5 horarios_ocupados devolve o bloqueio para cada profissional ativo, no horário local certo',
+  (select count(*) from public.horarios_ocupados(teste.dia('terca')) where inicio = (teste.dia('terca') + time '12:00') at time zone public.fuso_barbearia()
+     and fim = (teste.dia('terca') + time '19:00') at time zone public.fuso_barbearia()) = 2);
+select teste.chk('Q5b o resultado continua sem motivo, nome ou telefone',
+  pg_get_function_result('public.horarios_ocupados(date)'::regprocedure) = 'TABLE(barbeiro_id text, inicio timestamp with time zone, fim timestamp with time zone)');
+select teste.chk('Q5c visitante consegue consultar (é o que o site faz)', (select teste.conta('anon', null, $q$(select 1 from public.horarios_ocupados(current_date)) x$q$)) >= 0);
+
+-- Q6: bloqueio de um profissional só
+delete from public.bloqueios; select teste.limpar();
+insert into public.bloqueios (data, inicio, fim, barbeiro_id) values (teste.dia('terca'), '10:00', '12:00', 'cayna');
+select teste.chk('Q6 profissional bloqueado é recusado; o outro atende no mesmo horário',
+  teste.ag(1, 'cayna', '10:00', teste.tel(1))->>'codigo' = 'indisponivel' and (teste.ag(2, 'julio-cezar', '10:00', teste.tel(2))->>'ok')::boolean);
+select teste.chk('Q6b "sem preferência" cai no profissional livre, e depois não há mais vaga (um ocupado, outro bloqueado)',
+  (teste.ag(3, 'qualquer', '11:00', teste.tel(3))->>'ok')::boolean and (select barbeiro_id from public.agendamentos where nome = 'Cliente Teste' order by inicio desc limit 1) = 'julio-cezar'
+  and teste.ag(4, 'qualquer', '11:00', teste.tel(4))->>'codigo' = 'indisponivel');
+select teste.chk('Q6c horarios_ocupados mostra o bloqueio só para o profissional bloqueado',
+  (select count(*) from public.horarios_ocupados(teste.dia('terca')) where barbeiro_id = 'cayna') = 1);
+
+-- Q7: dia inteiro e período de vários dias
+delete from public.bloqueios; select teste.limpar();
+insert into public.bloqueios (data, data_fim, motivo) values (teste.dia('terca'), teste.dia('terca2'), 'Férias');
+select teste.chk('Q7 dia inteiro: nenhum horário (manhã, tarde, fim do dia), nos dois extremos do período',
+  teste.ag(1, 'julio-cezar', '09:00', teste.tel(1))->>'codigo' = 'indisponivel' and teste.ag(2, 'cayna', '18:00', teste.tel(2))->>'codigo' = 'indisponivel'
+  and teste.ag(3, 'qualquer', '13:00', teste.tel(3), dia => teste.dia('terca2'))->>'codigo' = 'indisponivel');
+select teste.chk('Q7b o dia seguinte ao período está livre', (teste.ag(4, 'julio-cezar', '10:00', teste.tel(4), dia => teste.dia('terca2') + 1)->>'ok')::boolean
+  or teste.ag(4, 'julio-cezar', '10:00', teste.tel(4), dia => teste.dia('terca2') + 1)->>'codigo' = 'fechado');
+select teste.chk('Q7c o dia anterior ao período está livre', (teste.ag(5, 'julio-cezar', '10:00', teste.tel(5), dia => teste.dia('terca') - 1)->>'ok')::boolean
+  or teste.ag(5, 'julio-cezar', '10:00', teste.tel(5), dia => teste.dia('terca') - 1)->>'codigo' = 'fechado');
+select teste.chk('Q7d dia todo vira ocupado de 00:00 a 23:59 (cabe no cálculo de minutos do site)',
+  (select count(*) from public.horarios_ocupados(teste.dia('terca')) where inicio = (teste.dia('terca') + time '00:00') at time zone public.fuso_barbearia()
+     and fim = (teste.dia('terca') + time '23:59') at time zone public.fuso_barbearia()) = 2);
+
+-- Q8: bloquear não cancela o que já existia; apagar o bloqueio libera
+delete from public.bloqueios; select teste.limpar();
+select teste.ag(1, 'julio-cezar', '14:00', teste.tel(1));
+insert into public.bloqueios (data, inicio, fim) values (teste.dia('terca'), '13:00', '19:00');
+select teste.chk('Q8 criar o bloqueio não cancela agendamento que já existia', (select count(*) from public.agendamentos where status = 'pendente') = 1);
+select teste.chk('Q8b com o bloqueio, o horário fica recusado', teste.ag(2, 'cayna', '15:00', teste.tel(2))->>'codigo' = 'indisponivel');
+delete from public.bloqueios;
+select teste.chk('Q8c apagando o bloqueio, o horário volta a ser aceito', (teste.ag(3, 'cayna', '15:00', teste.tel(3))->>'ok')::boolean);
+
+-- Q9: profissional apagado leva os bloqueios dele; função interna fechada
+do $$
+begin
+  insert into public.barbeiros (id, nome) values ('temp-bq', 'Temp');
+  insert into public.bloqueios (data, barbeiro_id) values (current_date + 10, 'temp-bq');
+  delete from public.barbeiros where id = 'temp-bq';
+  perform teste.chk('Q9 apagar o profissional apaga os bloqueios dele (cascata)', not exists (select 1 from public.bloqueios where barbeiro_id = 'temp-bq'));
+end $$;
+select teste.chk('Q9b horario_bloqueado é interna: sem execute para visitante, usuário logado ou público; função com search_path fixo',
+  not has_function_privilege('anon', 'public.horario_bloqueado(text, date, int, int)', 'execute')
+  and not has_function_privilege('authenticated', 'public.horario_bloqueado(text, date, int, int)', 'execute')
+  and not exists (select 1 from pg_proc p, unnest(p.proacl) a where p.proname = 'horario_bloqueado' and a::text like '=%')
+  and (select prosecdef and exists (select 1 from unnest(proconfig) c where c like 'search_path=%') from pg_proc where proname = 'horario_bloqueado'));
+delete from public.bloqueios; select teste.limpar();
 \echo === FIM
