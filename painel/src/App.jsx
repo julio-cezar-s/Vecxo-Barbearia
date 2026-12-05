@@ -14,6 +14,7 @@ import Equipe from "./paginas/Equipe.jsx";
 import Vagas from "./paginas/Vagas.jsx";
 import Avaliacoes from "./paginas/Avaliacoes.jsx";
 import Financeiro from "./paginas/Financeiro.jsx";
+import MinhaFoto from "./paginas/MinhaFoto.jsx";
 import Reserva from "./paginas/Reserva.jsx";
 import { carregarTudo } from "./dados/consultas.js";
 import { usePendentes } from "./dados/usePendentes.js";
@@ -78,7 +79,7 @@ function Painel() {
 }
 
 function Conteudo() {
-  const { carregando, sessao, admin, erroAdmin, verificarDeNovo, sair } = useAutenticacao();
+  const { carregando, sessao, admin, profissional, erroAdmin, verificarDeNovo, sair } = useAutenticacao();
 
   if (carregando) return <Mensagem titulo="Carregando…"><p>Verificando seu acesso.</p></Mensagem>;
   if (!sessao) return <Login />;
@@ -90,6 +91,7 @@ function Conteudo() {
     );
   }
   if (admin === null) return <Mensagem titulo="Carregando…"><p>Verificando suas permissões.</p></Mensagem>;
+  if (!admin && profissional) return <MinhaFoto barbeiro={profissional} />;
   if (!admin) {
     return (
       <Mensagem titulo="Sem permissão" acao={<button className="btn" onClick={sair}>Sair</button>}>

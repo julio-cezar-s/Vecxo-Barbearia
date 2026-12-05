@@ -1,5 +1,6 @@
 /* Todas as conversas com o banco (Supabase) ficam aqui. */
 import { montarPayloadNegocio } from "../utilitarios/negocio.js";
+import { montarLinhasEquipe } from "../utilitarios/equipe.js";
 import { supabase } from "../configuracao/supabase.js";
 import { fixarIds } from "../utilitarios/listas.js";
 import { numero } from "../utilitarios/validar.js";
@@ -89,17 +90,7 @@ export async function salvarServicos(servicos, originais) {
 
 export async function salvarEquipe(barbeiros, originais) {
   const comIds = fixarIds(barbeiros, originais.map((b) => b.id));
-  const linhas = comIds.map((b, i) => ({
-    id: b.id,
-    nome: b.nome.trim(),
-    funcao: (b.funcao || "").trim() || "Barbeiro",
-    bio: (b.bio || "").trim(),
-    especialidades: b.especialidades,
-    dias: (b.dias || "").trim() || "Seg a sáb",
-    foto_url: b.foto_url || null,
-    ordem: i + 1,
-    ativo: Boolean(b.ativo)
-  }));
+  const linhas = montarLinhasEquipe(comIds);
   await sincronizar("barbeiros", linhas, originais);
 }
 

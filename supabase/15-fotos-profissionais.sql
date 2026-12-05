@@ -128,3 +128,11 @@ end;
 $$;
 revoke all on function public.definir_minha_foto(text) from public, anon;
 grant execute on function public.definir_minha_foto(text) to authenticated;
+
+-- ----------------------------------------------------------
+-- 4. O profissional logado lê a própria ficha (nome e foto) para o painel mostrar "Minha foto"
+--    (os demais barbeiros continuam invisíveis para ele; escrita continua só pela função acima)
+-- ----------------------------------------------------------
+drop policy if exists "profissional le o proprio barbeiro" on public.barbeiros;
+create policy "profissional le o proprio barbeiro" on public.barbeiros
+  for select to authenticated using (id = (select public.meu_barbeiro()));

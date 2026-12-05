@@ -8,5 +8,6 @@ import "./estilos/itens.css";
 import "./estilos/tabelas.css";
 import "./estilos/agenda.css";
 import "./estilos/financeiro.css";
+import "./estilos/foto.css";
 
 createRoot(document.getElementById("raiz")).render(<App />);

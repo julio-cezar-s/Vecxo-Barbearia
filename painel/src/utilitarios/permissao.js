@@ -19,6 +19,18 @@ export async function verificarAdmin(supabase, idUsuario) {
   }
 }
 
+/* Para quem NÃO é administrador: é um profissional com login próprio? Pelas regras do banco, ele só enxerga
+   a própria linha em "barbeiros". Devolve { barbeiro: {id, nome, foto_url} | null, erro }; nunca lança erro. */
+export async function verificarProfissional(supabase) {
+  try {
+    const { data, error } = await supabase.from("barbeiros").select("id,nome,foto_url").limit(2);
+    if (error) return { barbeiro: null, erro: MENSAGEM_REDE };
+    return { barbeiro: Array.isArray(data) && data.length === 1 ? data[0] : null, erro: "" };
+  } catch {
+    return { barbeiro: null, erro: MENSAGEM_REDE };
+  }
+}
+
 /* Texto do erro de login. Só senha/e-mail errados viram "incorretos";
    falha de conexão ou do servidor diz que o problema não é a senha. */
 export function mensagemDeLogin(erro) {

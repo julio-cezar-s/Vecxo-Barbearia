@@ -882,6 +882,10 @@ begin
   select public.meu_barbeiro() into u2; reset role;
   perform teste.chk('P4 meu_barbeiro devolve o barbeiro certo (e nulo para quem não é profissional)', u = 'julio-cezar' and u2 is null);
 
+  perform teste.chk('P4b profissional lê só a própria ficha em barbeiros; usuário comum nenhuma; admin todas',
+    teste.conta('authenticated', p1, 'public.barbeiros') = 1 and teste.conta('authenticated', p2, 'public.barbeiros') = 1
+    and teste.conta('authenticated', comum, 'public.barbeiros') = 0 and teste.conta('authenticated', adm, 'public.barbeiros') >= 2);
+
   -- bucket
   perform teste.chk('P5 bucket público, só JPEG, até 300 KB',
     (select public and file_size_limit = 307200 and allowed_mime_types = array['image/jpeg'] from storage.buckets where id = 'fotos-profissionais'));

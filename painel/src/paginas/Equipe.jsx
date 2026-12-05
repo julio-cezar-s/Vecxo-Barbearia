@@ -4,6 +4,7 @@ import BarraSalvar from "../componentes/BarraSalvar.jsx";
 import { useRascunho } from "../componentes/useRascunho.js";
 import { salvarEquipe } from "../dados/consultas.js";
 import { validarEquipe } from "../utilitarios/validar.js";
+import FotoProfissional from "../componentes/FotoProfissional.jsx";
 import { mover } from "../utilitarios/listas.js";
 
 export default function Equipe({ dados, recarregar }) {
@@ -42,6 +43,11 @@ export default function Equipe({ dados, recarregar }) {
               />
             </div>
             <div className="adm-item-grade equipe">
+              {!b._novo && (
+                <div className="largo">
+                  <FotoProfissional barbeiro={b} admin />
+                </div>
+              )}
               <Campo id={`b${i}-nome`} rotulo="Nome" valor={b.nome} aoMudar={(v) => mudar(i, "nome", v)} />
               <Campo id={`b${i}-funcao`} rotulo="Função" valor={b.funcao} aoMudar={(v) => mudar(i, "funcao", v)} placeholder="Ex.: Mestre barbeiro" />
               <Campo id={`b${i}-dias`} rotulo="Dias de atendimento" valor={b.dias} aoMudar={(v) => mudar(i, "dias", v)} placeholder="Ex.: Seg a sáb" />

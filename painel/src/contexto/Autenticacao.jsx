@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "../configuracao/supabase.js";
 import { encerrarSessao } from "../utilitarios/sessao.js";
-import { mensagemDeLogin, verificarAdmin } from "../utilitarios/permissao.js";
+import { mensagemDeLogin, verificarAdmin, verificarProfissional } from "../utilitarios/permissao.js";
 
 const Contexto = createContext(null);
 
@@ -15,6 +15,7 @@ export function ProvedorAutenticacao({ children }) {
   const [sessao, setSessao] = useState(null);
   const [admin, setAdmin] = useState(null); // null = ainda verificando (ou não deu para verificar: veja erroAdmin)
   const [erroAdmin, setErroAdmin] = useState(""); // texto quando a verificação falhou (rede, servidor)
+  const [profissional, setProfissional] = useState(undefined); // undefined = verificando; null = não é profissional; objeto = {id, nome, foto_url}
   const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
@@ -29,14 +30,22 @@ export function ProvedorAutenticacao({ children }) {
   const idUsuario = sessao?.user?.id;
   useEffect(() => {
     setAdmin(null);
+    setProfissional(undefined);
     setErroAdmin("");
     if (!idUsuario) return;
     let cancelado = false;
-    verificarAdmin(supabase, idUsuario).then((r) => {
+    (async () => {
+      const r = await verificarAdmin(supabase, idUsuario);
       if (cancelado) return;
-      if (r.erro) setErroAdmin(r.erro);
-      else setAdmin(r.admin);
-    });
+      if (r.erro) { setErroAdmin(r.erro); return; }
+      if (r.admin) { setProfissional(null); setAdmin(true); return; }
+      /* não é administrador: pode ser um profissional (só pode trocar a própria foto) */
+      const p = await verificarProfissional(supabase);
+      if (cancelado) return;
+      if (p.erro) { setErroAdmin(p.erro); return; }
+      setProfissional(p.barbeiro);
+      setAdmin(false);
+    })();
     return () => { cancelado = true; };
   }, [idUsuario, tentativa]);
 
@@ -53,7 +62,7 @@ export function ProvedorAutenticacao({ children }) {
   }
 
   return (
-    <Contexto.Provider value={{ carregando, sessao, admin, erroAdmin, verificarDeNovo, entrar, sair }}>
+    <Contexto.Provider value={{ carregando, sessao, admin, profissional, erroAdmin, verificarDeNovo, entrar, sair }}>
       {children}
     </Contexto.Provider>
   );
