@@ -21,6 +21,7 @@ Navalha.idiomas = Navalha.idiomas || {};
       "Informações": "Información",
       "Vagas": "Empleo",
       "Contato": "Contacto",
+      "Desenvolvedor": "Desarrollador",
       "Agendar horário": "Reservar hora",
       "Compartilhar o site da barbearia": "Compartir el sitio de la barbería",
       "Compartilhar": "Compartir",
