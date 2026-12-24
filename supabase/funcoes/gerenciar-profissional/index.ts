@@ -72,9 +72,7 @@ Deno.serve(async (req) => {
       return json(req, { ok: false, mensagem: "Não foi possível validar a operação agora. Tente novamente." }, 503);
     }
     if (permitido !== true) {
-      const resposta = json(req, { ok: false, mensagem: "Muitas operações administrativas em pouco tempo. Aguarde alguns minutos." }, 429);
-      resposta.headers.set("Retry-After", "600");
-      return resposta;
+      return json(req, { ok: false, mensagem: "Muitas operações administrativas em pouco tempo. Aguarde alguns minutos." }, 429);
     }
 
     let corpo: unknown = null;
