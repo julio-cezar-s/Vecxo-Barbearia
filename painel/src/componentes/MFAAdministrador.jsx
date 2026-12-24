@@ -77,7 +77,7 @@ export default function MFAAdministrador({ children }) {
   }
 
   async function verificarCodigo() {
-    if (!fator?.id || !/^\\d{6}$/.test(codigo)) {
+    if (!fator?.id || !/^\d{6}$/.test(codigo)) {
       setErro("Digite o código de 6 números do aplicativo autenticador.");
       return;
     }
@@ -124,13 +124,13 @@ export default function MFAAdministrador({ children }) {
           <code style={{ display: "block", overflowWrap: "anywhere", userSelect: "all" }}>{segredo}</code>
           <p>Digite abaixo o código de 6 números gerado pelo aplicativo para confirmar.</p>
           <label htmlFor="mfa-codigo">Código do autenticador</label>
-          <input id="mfa-codigo" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\\D/g, "").slice(0, 6))} />
+          <input id="mfa-codigo" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))} />
           <button className="btn primary" type="button" disabled={ocupado || codigo.length !== 6} onClick={verificarCodigo}>{ocupado ? "Verificando…" : "Ativar e continuar"}</button>
         </>}
         {estado === "desafio" && <>
           <p>Confirme sua identidade com o código do aplicativo autenticador.</p>
           <label htmlFor="mfa-codigo">Código de 6 números</label>
-          <input id="mfa-codigo" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\\D/g, "").slice(0, 6))} />
+          <input id="mfa-codigo" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, "").slice(0, 6))} />
           <button className="btn primary" type="button" disabled={ocupado || codigo.length !== 6} onClick={verificarCodigo}>{ocupado ? "Verificando…" : "Confirmar"}</button>
         </>}
         {estado === "erro" && <button className="btn primary" type="button" onClick={() => { setEstado("carregando"); carregar().catch((falha) => { setErro(falha.message); setEstado("erro"); }); }}>Tentar novamente</button>}
