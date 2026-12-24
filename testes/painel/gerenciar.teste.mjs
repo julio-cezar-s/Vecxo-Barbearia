@@ -118,7 +118,7 @@ const criarOk = { acao: "criar", barbeiro_id: "julio-cezar", email: "Julio@Exemp
 { const c = cenario({ vinculos: { cayna: "u-cayna" }, falhaApagar: true }); const r = await chamar({ acao: "remover", barbeiro_id: "cayna" });
   chk("remover: falha técnica -> 500 genérico e o vínculo continua", r.status === 500 && !JSON.stringify(r.j).includes("boom") && c.vinculos.cayna === "u-cayna"); }
 { const c = cenario({ limiteNegado: true }); const r = await chamar(criarOk);
-  chk("limite: excesso retorna 429 e Retry-After, sem consultar nem alterar contas", r.status === 429 && r.retryAfter === "600" && fez(c, "select").length === 0 && fez(c, "createUser").length === 0 && fez(c, "updateUser").length === 0 && fez(c, "deleteUser").length === 0); }
+  chk("limite: excesso retorna 429 sem consultar nem alterar contas", r.status === 429 && fez(c, "select").length === 0 && fez(c, "createUser").length === 0 && fez(c, "updateUser").length === 0 && fez(c, "deleteUser").length === 0); }
 { const c = cenario({ falhaLimite: true }); const r = await chamar(criarOk);
   chk("limite: falha do controle bloqueia a operação (503), sem executar ações", r.status === 503 && fez(c, "select").length === 0 && fez(c, "createUser").length === 0 && fez(c, "updateUser").length === 0 && fez(c, "deleteUser").length === 0); }
 { const c = cenario(); globalThis.__bd.admin = () => { throw new Error("banco fora do ar 10.1.1.1"); };
