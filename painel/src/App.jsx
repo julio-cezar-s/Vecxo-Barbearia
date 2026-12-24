@@ -4,6 +4,7 @@ import { ProvedorAutenticacao, useAutenticacao } from "./contexto/Autenticacao.j
 import { ProvedorAviso } from "./componentes/Aviso.jsx";
 import Topo from "./componentes/Topo.jsx";
 import Login from "./paginas/Login.jsx";
+import MFAAdministrador from "./componentes/MFAAdministrador.jsx";
 import Mensagem from "./paginas/Mensagem.jsx";
 import Inicio from "./paginas/Inicio.jsx";
 import Agendamentos from "./paginas/Agendamentos.jsx";
@@ -99,7 +100,7 @@ function Conteudo() {
       </Mensagem>
     );
   }
-  return <Painel />;
+  return <MFAAdministrador><Painel /></MFAAdministrador>;
 }
 
 export default function App() {
