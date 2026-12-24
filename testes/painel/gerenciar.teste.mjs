@@ -62,9 +62,9 @@ const criarOk = { acao: "criar", barbeiro_id: "julio-cezar", email: "Julio@Exemp
   chk("CORS: origem oficial recebe autorização exata no preflight", r.status === 200 && r.headers.get("Access-Control-Allow-Origin") === "https://vecxo-barbearia.juliocezar.workers.dev" && r.headers.get("Access-Control-Allow-Headers").includes("authorization") && r.headers.get("Vary") === "Origin"); }
 { const c = cenario(); const r = await tratar(new Request("https://x/f", { method: "OPTIONS", headers: { Origin: "https://site-malicioso.example" } }));
   chk("CORS: origem externa não recebe Access-Control-Allow-Origin", r.status === 200 && r.headers.get("Access-Control-Allow-Origin") === null); }
-{ const c = cenario(); const r = await tratar(new Request("https://x/f", { method: "POST", headers: { Origin: "https://vecxo-barbearia.juliocezar.workers.dev", "Content-Type": "application/json" }, body: JSON.stringify(criarOk) }));
+{ const c = cenario(); const r = await tratar(new Request("https://x/f", { method: "POST", headers: { Origin: "https://vecxo-barbearia.juliocezar.workers.dev", Authorization: "Bearer token-admin", "Content-Type": "application/json" }, body: JSON.stringify(criarOk) }));
   chk("CORS: resposta POST da origem oficial mantém autorização", r.status === 200 && r.headers.get("Access-Control-Allow-Origin") === "https://vecxo-barbearia.juliocezar.workers.dev"); }
-{ const c = cenario(); const r = await tratar(new Request("https://x/f", { method: "POST", headers: { Origin: "https://site-malicioso.example", "Content-Type": "application/json" }, body: JSON.stringify(criarOk) }));
+{ const c = cenario(); const r = await tratar(new Request("https://x/f", { method: "POST", headers: { Origin: "https://site-malicioso.example", Authorization: "Bearer token-admin", "Content-Type": "application/json" }, body: JSON.stringify(criarOk) }));
   chk("CORS: resposta POST de origem externa não autoriza leitura pelo navegador", r.status === 200 && r.headers.get("Access-Control-Allow-Origin") === null); }
 { const c = cenario(); const r = await chamar(null, "token-admin", "GET");
   chk("método GET é recusado (405) e não toca em nada", r.status === 405 && c.log.length === 0); }
