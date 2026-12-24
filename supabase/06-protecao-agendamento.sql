@@ -131,10 +131,12 @@ begin
   exception when others then
     h := null;
   end;
+  -- Só confiamos no cabeçalho que a Cloudflare define na borda.
+  -- x-real-ip e x-forwarded-for podem ser enviados pelo próprio visitante.
+  -- Se cf-connecting-ip faltar, todos os pedidos sem IP confiável compartilham
+  -- a chave "desconhecido" (modo conservador; não aceita IP autodeclarado).
   v_ip := coalesce(
     nullif(btrim(h ->> 'cf-connecting-ip'), ''),
-    nullif(btrim(h ->> 'x-real-ip'), ''),
-    nullif(btrim(split_part(coalesce(h ->> 'x-forwarded-for', ''), ',', 1)), ''),
     'desconhecido');
   begin
     v_inet := v_ip::inet;
