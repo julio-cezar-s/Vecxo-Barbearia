@@ -61,52 +61,52 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json(req, { ok: false, mensagem: "Método não permitido." }, 405);
 
   try {
-    if (!(await ehAdmin(req))) return json({ ok: false, mensagem: "Sem permissão." }, 403);
+    if (!(await ehAdmin(req))) return json(req, { ok: false, mensagem: "Sem permissão." }, 403);
 
     let corpo: unknown = null;
     try { corpo = await req.json(); } catch { /* corpo inválido */ }
     const p = validarPedido(corpo);
-    if ("erro" in p) return json({ ok: false, mensagem: p.erro }, 400);
+    if ("erro" in p) return json(req, { ok: false, mensagem: p.erro }, 400);
 
     const { data: barbeiro } = await servico.from("barbeiros").select("id").eq("id", p.barbeiroId).maybeSingle();
-    if (!barbeiro) return json({ ok: false, mensagem: "Profissional não encontrado." }, 404);
+    if (!barbeiro) return json(req, { ok: false, mensagem: "Profissional não encontrado." }, 404);
 
     const { data: vinculo } = await servico.from("profissionais_usuarios").select("user_id").eq("barbeiro_id", p.barbeiroId).maybeSingle();
 
     if (p.acao === "criar") {
-      if (vinculo) return json({ ok: false, mensagem: "Este profissional já tem acesso." }, 409);
+      if (vinculo) return json(req, { ok: false, mensagem: "Este profissional já tem acesso." }, 409);
       const { data: novo, error } = await servico.auth.admin.createUser({ email: p.email, password: p.senha, email_confirm: true });
       if (error || !novo?.user) {
         const jaExiste = /already|registered|exists/i.test(error?.message ?? "");
         if (!jaExiste) console.error("criar usuário:", error?.message);
-        return json({ ok: false, mensagem: jaExiste ? "Esse e-mail já tem uma conta." : "Não foi possível criar o acesso." }, jaExiste ? 409 : 500);
+        return json(req, { ok: false, mensagem: jaExiste ? "Esse e-mail já tem uma conta." : "Não foi possível criar o acesso." }, jaExiste ? 409 : 500);
       }
       const { error: e2 } = await servico.from("profissionais_usuarios").insert({ user_id: novo.user.id, barbeiro_id: p.barbeiroId, email: p.email });
       if (e2) {
         console.error("vincular:", e2.message);
         await servico.auth.admin.deleteUser(novo.user.id); // não deixa conta solta sem vínculo
-        return json({ ok: false, mensagem: "Não foi possível criar o acesso." }, 500);
+        return json(req, { ok: false, mensagem: "Não foi possível criar o acesso." }, 500);
       }
-      return json({ ok: true });
+      return json(req, { ok: true });
     }
 
-    if (!vinculo) return json({ ok: false, mensagem: "Este profissional ainda não tem acesso." }, 404);
+    if (!vinculo) return json(req, { ok: false, mensagem: "Este profissional ainda não tem acesso." }, 404);
     // conta de administrador nunca é alterada por aqui
     const { data: adm } = await servico.from("administradores").select("user_id").eq("user_id", vinculo.user_id).maybeSingle();
-    if (adm) return json({ ok: false, mensagem: "Esta conta é de administrador e não pode ser alterada aqui." }, 409);
+    if (adm) return json(req, { ok: false, mensagem: "Esta conta é de administrador e não pode ser alterada aqui." }, 409);
 
     if (p.acao === "trocar_senha") {
       const { error } = await servico.auth.admin.updateUserById(vinculo.user_id, { password: p.senha });
-      if (error) { console.error("trocar senha:", error.message); return json({ ok: false, mensagem: "Não foi possível trocar a senha." }, 500); }
-      return json({ ok: true });
+      if (error) { console.error("trocar senha:", error.message); return json(req, { ok: false, mensagem: "Não foi possível trocar a senha." }, 500); }
+      return json(req, { ok: true });
     }
 
     // remover: apagar o login também apaga o vínculo (cascata) e a pessoa perde o acesso
     const { error } = await servico.auth.admin.deleteUser(vinculo.user_id);
-    if (error) { console.error("remover:", error.message); return json({ ok: false, mensagem: "Não foi possível remover o acesso." }, 500); }
-    return json({ ok: true });
+    if (error) { console.error("remover:", error.message); return json(req, { ok: false, mensagem: "Não foi possível remover o acesso." }, 500); }
+    return json(req, { ok: true });
   } catch (e) {
     console.error("gerenciar-profissional:", e instanceof Error ? e.message : e);
-    return json({ ok: false, mensagem: "Não foi possível concluir agora. Tente de novo." }, 500);
+    return json(req, { ok: false, mensagem: "Não foi possível concluir agora. Tente de novo." }, 500);
   }
 });
