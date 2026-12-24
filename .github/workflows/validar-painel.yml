@@ -1,18 +1,50 @@
-name: Validar painel React
+name: Validar painel e segurança
 
 on:
   push:
     branches:
+      - main
       - security/admin-mfa-enrollment
+    paths:
+      - "painel/**"
+      - "supabase/funcoes/gerenciar-profissional/**"
+      - "supabase/*.sql"
+      - "testes/painel/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/validar-painel.yml"
   pull_request:
     branches:
       - main
     paths:
       - "painel/**"
+      - "supabase/funcoes/gerenciar-profissional/**"
+      - "supabase/*.sql"
+      - "testes/painel/**"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/validar-painel.yml"
 
 jobs:
+  testes:
+    name: Testes do painel e das funções administrativas
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Instalar dependências de teste
+        run: npm ci
+      - name: Executar testes do painel
+        run: npm run teste:painel
+
   build:
+    name: Compilar painel React
     runs-on: ubuntu-latest
     defaults:
       run:
