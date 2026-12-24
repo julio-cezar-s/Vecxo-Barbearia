@@ -18,7 +18,12 @@ export function createClient(url, chave, opcoes) {
   }
   return {
     from: tabela,
-    rpc: async (nome) => { registrar("rpc", nome, token); return { data: bd().admin(token), error: null }; },
+    rpc: async (nome) => {
+      registrar("rpc", nome, token);
+      if (nome === "eh_admin") return { data: bd().admin(token), error: null };
+      if (nome === "limitar_tentativas_gerenciar_profissional") return bd().limitar();
+      return { data: null, error: { message: "RPC desconhecida" } };
+    },
     auth: {
       getUser: async (t) => ({ data: { user: bd().usuario(t) } }),
       admin: {
