@@ -14,6 +14,7 @@ Banco de dados e regras de segurança do site. Nenhum arquivo daqui vai para o n
    6. `07-vagas.sql` (aba **Vagas** do painel e seção "Trabalhe conosco" do site; sem ele o resto continua funcionando)
    7. `09-notificacoes.sql` (avisos no celular de agendamento novo e cancelado; precisa também da função `notificar-agendamento`, abaixo)
    8. `10-financeiro.sql` (aba **Financeiro** do painel: ganhos, gastos, investimentos e consumo; sem ele o resto continua funcionando)
+   9. `16-rate-limit-gerenciar-profissional.sql` (limita operações de criação, troca de senha e remoção de acesso a profissionais; aplicar antes de publicar a versão atualizada da função).
 3. **Desligar cadastro aberto**: em *Authentication* > *Sign In / Providers*, desative **Allow new users to sign up**.
 4. **Criar os dois administradores**: em *Authentication* > *Users* > *Add user* > *Create new user*, informe e-mail e senha e marque *Auto Confirm User*. Faça isso para o Julio e para o Caynã.
 5. **Registrar os administradores**: no SQL Editor, troque os e-mails e execute:
@@ -56,6 +57,10 @@ Tudo roda no servidor, então não dá para burlar mexendo no site:
 O IP do visitante nunca é guardado: só um hash com segredo do servidor. Os limites ficam na tabela `antispam_config` (ajuste no *SQL Editor*, por exemplo `update public.antispam_config set max_criados_geral_hora = 60;`). Para barrar um telefone: `insert into public.telefones_bloqueados (telefone, motivo) values ('69999999999', 'spam');` (sem o 55). Os registros de tentativas se apagam sozinhos depois de 3 dias.
 
 Se o cliente passar de algum limite, ele vê uma mensagem pedindo para chamar a barbearia no WhatsApp; o botão de WhatsApp continua funcionando.
+
+### Limite da função administrativa `gerenciar-profissional` (`16`)
+
+O servidor limita cada administrador a **10 operações em 10 minutos e 30 por hora**. O controle é atômico no PostgreSQL, compartilhado entre instâncias da Edge Function e independente do IP. Excesso retorna HTTP 429; se o banco não conseguir validar o limite, a operação é bloqueada temporariamente (HTTP 503). Pedidos autenticados, inclusive inválidos, contam para o limite. O controle não exige MFA e não altera o acesso dos profissionais.
 
 ### Notificações no celular (`09`)
 
