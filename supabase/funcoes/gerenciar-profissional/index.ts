@@ -17,14 +17,29 @@ const CHAVE_ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 
 const servico = createClient(URL_SUPABASE, CHAVE_SERVICO, { auth: { persistSession: false } });
 
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const ORIGENS_PERMITIDAS = new Set([
+  "https://vecxo-barbearia.juliocezar.workers.dev",
+  "http://localhost:5173",
+  "http://localhost:4173",
+]);
 
-function json(corpo: unknown, status = 200) {
-  return new Response(JSON.stringify(corpo), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+function cors(req: Request) {
+  const headers = new Headers({
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  });
+  const origem = req.headers.get("Origin");
+  if (origem && ORIGENS_PERMITIDAS.has(origem)) {
+    headers.set("Access-Control-Allow-Origin", origem);
+  }
+  return headers;
+}
+
+function json(req: Request, corpo: unknown, status = 200) {
+  const headers = cors(req);
+  headers.set("Content-Type", "application/json");
+  return new Response(JSON.stringify(corpo), { status, headers });
 }
 
 /* Confere que quem chamou é administrador. */
@@ -42,8 +57,8 @@ async function ehAdmin(req: Request): Promise<boolean> {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  if (req.method !== "POST") return json({ ok: false, mensagem: "Método não permitido." }, 405);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
+  if (req.method !== "POST") return json(req, { ok: false, mensagem: "Método não permitido." }, 405);
 
   try {
     if (!(await ehAdmin(req))) return json({ ok: false, mensagem: "Sem permissão." }, 403);
