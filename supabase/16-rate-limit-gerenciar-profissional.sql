@@ -17,13 +17,17 @@ create index if not exists tentativas_gerenciar_profissional_user_data_idx
 alter table public.tentativas_gerenciar_profissional enable row level security;
 revoke all on public.tentativas_gerenciar_profissional from public, anon, authenticated;
 
-create or replace function public.limitar_tentativas_gerenciar_profissional()
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to authenticated;
+
+create or replace function private.limitar_tentativas_gerenciar_profissional()
 returns boolean
 language plpgsql
 volatile
 security definer
-set search_path = pg_catalog, public, pg_temp
-as $$
+set search_path = pg_catalog, public, private, pg_temp
+as $
 declare
   v_user uuid := auth.uid();
   v_10min int;
@@ -68,6 +72,20 @@ begin
   return true;
 end;
 $$;
+
+revoke all on function private.limitar_tentativas_gerenciar_profissional() from public, anon;
+grant execute on function private.limitar_tentativas_gerenciar_profissional() to authenticated;
+
+-- Wrapper sem privilégios elevados: mantém a chamada simples pelo cliente Supabase.
+create or replace function public.limitar_tentativas_gerenciar_profissional()
+returns boolean
+language sql
+volatile
+security invoker
+set search_path = pg_catalog, public, private, pg_temp
+as $
+  select private.limitar_tentativas_gerenciar_profissional();
+$;
 
 revoke all on function public.limitar_tentativas_gerenciar_profissional() from public, anon;
 grant execute on function public.limitar_tentativas_gerenciar_profissional() to authenticated;
