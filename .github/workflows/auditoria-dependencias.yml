@@ -1,0 +1,45 @@
+name: Auditoria de dependências
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "painel/package.json"
+      - "painel/package-lock.json"
+      - ".github/workflows/auditoria-dependencias.yml"
+  schedule:
+    - cron: "23 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  auditoria:
+    name: npm audit (${{ matrix.projeto }})
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - projeto: site
+            diretorio: .
+          - projeto: painel
+            diretorio: painel
+    defaults:
+      run:
+        working-directory: ${{ matrix.diretorio }}
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar dependências do lockfile
+        run: npm ci --ignore-scripts
+      - name: Verificar vulnerabilidades conhecidas
+        run: npm audit --audit-level=low
