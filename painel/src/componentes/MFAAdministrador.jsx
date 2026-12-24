@@ -14,12 +14,13 @@ export default function MFAAdministrador({ children }) {
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
-  async function carregar() {
+  async function carregar(estaAtivo = () => true) {
     setErro("");
     const [fatores, nivel] = await Promise.all([
       supabase.auth.mfa.listFactors(),
       supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
     ]);
+    if (!estaAtivo()) return;
     if (fatores.error) throw fatores.error;
     if (nivel.error) throw nivel.error;
     const verificado = fatores.data.totp.find((item) => item.status === "verified");
@@ -41,7 +42,7 @@ export default function MFAAdministrador({ children }) {
     let ativo = true;
     (async () => {
       try {
-        await carregar();
+        await carregar(() => ativo);
       } catch (falha) {
         if (ativo) {
           setErro(falha.message || "Não foi possível verificar o segundo fator.");
