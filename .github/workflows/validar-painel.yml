@@ -1,0 +1,32 @@
+name: Validar painel React
+
+on:
+  push:
+    branches:
+      - security/admin-mfa-enrollment
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "painel/**"
+      - ".github/workflows/validar-painel.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: painel
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: painel/package-lock.json
+      - name: Instalar dependências
+        run: npm ci
+      - name: Compilar painel
+        run: npm run build
