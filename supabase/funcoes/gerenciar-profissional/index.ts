@@ -42,18 +42,19 @@ function json(req: Request, corpo: unknown, status = 200) {
   return new Response(JSON.stringify(corpo), { status, headers });
 }
 
-/* Confere que quem chamou é administrador. */
-async function ehAdmin(req: Request): Promise<boolean> {
+/* Retorna o cliente vinculado ao JWT somente se o usuário for administrador. */
+async function clienteAdmin(req: Request) {
   const m = (req.headers.get("Authorization") ?? "").match(/^Bearer (.+)$/i);
-  if (!m) return false;
+  if (!m) return null;
   const cliente = createClient(URL_SUPABASE, CHAVE_ANON, {
     global: { headers: { Authorization: `Bearer ${m[1]}` } },
     auth: { persistSession: false },
   });
-  const { data: u } = await cliente.auth.getUser(m[1]);
-  if (!u?.user) return false;
-  const { data } = await cliente.rpc("eh_admin");
-  return data === true;
+  const { data: u, error: erroUsuario } = await cliente.auth.getUser(m[1]);
+  if (erroUsuario || !u?.user) return null;
+  const { data, error } = await cliente.rpc("eh_admin");
+  if (error || data !== true) return null;
+  return cliente;
 }
 
 Deno.serve(async (req) => {
@@ -61,7 +62,20 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json(req, { ok: false, mensagem: "Método não permitido." }, 405);
 
   try {
-    if (!(await ehAdmin(req))) return json(req, { ok: false, mensagem: "Sem permissão." }, 403);
+    const cliente = await clienteAdmin(req);
+    if (!cliente) return json(req, { ok: false, mensagem: "Sem permissão." }, 403);
+
+    // Limite atômico no banco, por administrador. Falha fechada se o controle não responder.
+    const { data: permitido, error: erroLimite } = await cliente.rpc("limitar_tentativas_gerenciar_profissional");
+    if (erroLimite) {
+      console.error("limite administrativo:", erroLimite.message);
+      return json(req, { ok: false, mensagem: "Não foi possível validar a operação agora. Tente novamente." }, 503);
+    }
+    if (permitido !== true) {
+      const resposta = json(req, { ok: false, mensagem: "Muitas operações administrativas em pouco tempo. Aguarde alguns minutos." }, 429);
+      resposta.headers.set("Retry-After", "600");
+      return resposta;
+    }
 
     let corpo: unknown = null;
     try { corpo = await req.json(); } catch { /* corpo inválido */ }
