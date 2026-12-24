@@ -34,6 +34,8 @@ function cenario(o = {}) {
     vinculos: { ...(o.vinculos || {}) },       // barbeiro_id -> user_id
     admins: new Set(o.admins || []),
     falhaCriar: o.falhaCriar || null, falhaInserir: o.falhaInserir || false, falhaApagar: o.falhaApagar || false, falhaSenha: o.falhaSenha || false,
+    limiteNegado: o.limiteNegado || false, falhaLimite: o.falhaLimite || false, limites: 0,
+    limitar() { c.limites++; return c.falhaLimite ? { data: null, error: { message: "falha interna" } } : { data: !c.limiteNegado, error: null }; },
     usuario: (t) => (t === "token-admin" ? { id: "adm-1" } : t === "token-comum" ? { id: "comum-1" } : null),
     admin: (auth) => auth === "Bearer token-admin",
     linhas(nome, f) {
@@ -53,7 +55,7 @@ function cenario(o = {}) {
 const chamar = async (corpo, token = "token-admin", metodo = "POST") => {
   const r = await tratar(new Request("https://x/f", { method: metodo, headers: token ? { Authorization: "Bearer " + token, "Content-Type": "application/json" } : {}, body: metodo === "POST" ? (typeof corpo === "string" ? corpo : JSON.stringify(corpo)) : undefined }));
   let j = null; try { j = await r.json(); } catch { /* sem corpo */ }
-  return { status: r.status, j };
+  return { status: r.status, j, retryAfter: r.headers.get("Retry-After") };
 };
 const fez = (c, tipo) => c.log.filter((l) => l[0] === tipo);
 const criarOk = { acao: "criar", barbeiro_id: "julio-cezar", email: "Julio@Exemplo.com", senha: "senha-forte-1" };
@@ -86,6 +88,8 @@ const criarOk = { acao: "criar", barbeiro_id: "julio-cezar", email: "Julio@Exemp
   chk("profissional inexistente: 404 e nada criado", r.status === 404 && fez(c, "createUser").length === 0); }
 { const c = cenario();
   const r = await chamar(criarOk);
+  const nomes = c.log.filter((l) => l[0] === "rpc").map((l) => l[1]);
+  chk("limite: administrador autorizado consulta o controle antes de qualquer operação", r.status === 200 && nomes.indexOf("limitar_tentativas_gerenciar_profissional") > nomes.indexOf("eh_admin") && c.log.findIndex((l) => l[0] === "rpc" && l[1] === "limitar_tentativas_gerenciar_profissional") < c.log.findIndex((l) => l[0] === "createUser"));
   const cu = fez(c, "createUser")[0];
   chk("criar: conta com e-mail em minúsculo, senha enviada e já confirmada (sem e-mail de confirmação)", r.status === 200 && r.j.ok === true && cu[1] === "julio@exemplo.com" && cu[2] === "senha-forte-1" && cu[3] === true);
   chk("criar: vincula o login ao profissional certo e guarda o e-mail (nunca a senha)", c.ultimoVinculo.user_id === "novo-user-1" && c.ultimoVinculo.barbeiro_id === "julio-cezar" && c.ultimoVinculo.email === "julio@exemplo.com" && !JSON.stringify(c.ultimoVinculo).includes("senha-forte-1"));
@@ -113,6 +117,10 @@ const criarOk = { acao: "criar", barbeiro_id: "julio-cezar", email: "Julio@Exemp
   chk("conta de ADMINISTRADOR vinculada por engano: nunca é removida nem tem a senha trocada por aqui", r1.status === 409 && r2.status === 409 && fez(c, "deleteUser").length === 0 && fez(c, "updateUser").length === 0); }
 { const c = cenario({ vinculos: { cayna: "u-cayna" }, falhaApagar: true }); const r = await chamar({ acao: "remover", barbeiro_id: "cayna" });
   chk("remover: falha técnica -> 500 genérico e o vínculo continua", r.status === 500 && !JSON.stringify(r.j).includes("boom") && c.vinculos.cayna === "u-cayna"); }
+{ const c = cenario({ limiteNegado: true }); const r = await chamar(criarOk);
+  chk("limite: excesso retorna 429 e Retry-After, sem consultar nem alterar contas", r.status === 429 && r.retryAfter === "600" && fez(c, "select").length === 0 && fez(c, "createUser").length === 0 && fez(c, "updateUser").length === 0 && fez(c, "deleteUser").length === 0); }
+{ const c = cenario({ falhaLimite: true }); const r = await chamar(criarOk);
+  chk("limite: falha do controle bloqueia a operação (503), sem executar ações", r.status === 503 && fez(c, "select").length === 0 && fez(c, "createUser").length === 0 && fez(c, "updateUser").length === 0 && fez(c, "deleteUser").length === 0); }
 { const c = cenario(); globalThis.__bd.admin = () => { throw new Error("banco fora do ar 10.1.1.1"); };
   const r = await chamar(criarOk);
   chk("erro inesperado na checagem do admin: 500 genérico, sem vazar e sem criar nada", r.status === 500 && !JSON.stringify(r.j).includes("10.1.1.1") && fez(c, "createUser").length === 0); }
