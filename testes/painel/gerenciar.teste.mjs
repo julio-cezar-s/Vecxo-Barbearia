@@ -58,8 +58,14 @@ const chamar = async (corpo, token = "token-admin", metodo = "POST") => {
 const fez = (c, tipo) => c.log.filter((l) => l[0] === tipo);
 const criarOk = { acao: "criar", barbeiro_id: "julio-cezar", email: "Julio@Exemplo.com", senha: "senha-forte-1" };
 
-{ const c = cenario(); const r = await tratar(new Request("https://x/f", { method: "OPTIONS" }));
-  chk("CORS: OPTIONS responde 200 com cabeçalhos para o painel", r.status === 200 && r.headers.get("Access-Control-Allow-Headers").includes("authorization")); }
+{ const c = cenario(); const r = await tratar(new Request("https://x/f", { method: "OPTIONS", headers: { Origin: "https://vecxo-barbearia.juliocezar.workers.dev" } }));
+  chk("CORS: origem oficial recebe autorização exata no preflight", r.status === 200 && r.headers.get("Access-Control-Allow-Origin") === "https://vecxo-barbearia.juliocezar.workers.dev" && r.headers.get("Access-Control-Allow-Headers").includes("authorization") && r.headers.get("Vary") === "Origin"); }
+{ const c = cenario(); const r = await tratar(new Request("https://x/f", { method: "OPTIONS", headers: { Origin: "https://site-malicioso.example" } }));
+  chk("CORS: origem externa não recebe Access-Control-Allow-Origin", r.status === 200 && r.headers.get("Access-Control-Allow-Origin") === null); }
+{ const c = cenario(); const r = await tratar(new Request("https://x/f", { method: "POST", headers: { Origin: "https://vecxo-barbearia.juliocezar.workers.dev", "Content-Type": "application/json" }, body: JSON.stringify(criarOk) }));
+  chk("CORS: resposta POST da origem oficial mantém autorização", r.status === 200 && r.headers.get("Access-Control-Allow-Origin") === "https://vecxo-barbearia.juliocezar.workers.dev"); }
+{ const c = cenario(); const r = await tratar(new Request("https://x/f", { method: "POST", headers: { Origin: "https://site-malicioso.example", "Content-Type": "application/json" }, body: JSON.stringify(criarOk) }));
+  chk("CORS: resposta POST de origem externa não autoriza leitura pelo navegador", r.status === 200 && r.headers.get("Access-Control-Allow-Origin") === null); }
 { const c = cenario(); const r = await chamar(null, "token-admin", "GET");
   chk("método GET é recusado (405) e não toca em nada", r.status === 405 && c.log.length === 0); }
 { const c = cenario(); const r = await chamar(criarOk, null);
