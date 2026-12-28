@@ -40,6 +40,8 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Instalar dependências de teste
         run: npm ci
+      - name: Instalar dependências do painel usadas pelos testes de componentes
+        run: npm ci --prefix painel
       - name: Executar testes do painel
         run: npm run teste:painel
 
