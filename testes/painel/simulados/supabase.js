@@ -12,7 +12,17 @@ export const supabase = {
     getSession: () => (sb().getSession ? sb().getSession() : Promise.resolve({ data: { session: sb().sessao || null } })),
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
     signInWithPassword: async () => (sb().login ? sb().login() : { error: null }),
-    signOut: async () => {}
+    signOut: async () => {},
+    // Por padrão, os testes do App simulam administrador que já concluiu o MFA.
+    // Cenários específicos podem sobrescrever globalThis.__sb.mfa.
+    mfa: {
+      listFactors: async () => sb().mfa?.listFactors ? sb().mfa.listFactors() : ({ data: { totp: [{ id: "fator-teste", status: "verified" }] }, error: null }),
+      getAuthenticatorAssuranceLevel: async () => sb().mfa?.getAuthenticatorAssuranceLevel ? sb().mfa.getAuthenticatorAssuranceLevel() : ({ data: { currentLevel: "aal2", nextLevel: "aal2" }, error: null }),
+      enroll: async (args) => sb().mfa?.enroll ? sb().mfa.enroll(args) : ({ data: null, error: new Error("MFA não configurado neste teste") }),
+      challenge: async (args) => sb().mfa?.challenge ? sb().mfa.challenge(args) : ({ data: null, error: new Error("MFA não configurado neste teste") }),
+      verify: async (args) => sb().mfa?.verify ? sb().mfa.verify(args) : ({ data: null, error: new Error("MFA não configurado neste teste") }),
+      unenroll: async (args) => sb().mfa?.unenroll ? sb().mfa.unenroll(args) : ({ data: null, error: new Error("MFA não configurado neste teste") })
+    }
   },
   storage: {
     from(balde) { return { upload: async (caminho, arquivo, opcoes) => (sb().upload ? sb().upload(balde, caminho, arquivo, opcoes) : { data: {}, error: null }) }; }
